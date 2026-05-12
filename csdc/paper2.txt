@@ -1,0 +1,2130 @@
+This article has been accepted for publication in IEEE Transactions on Networking. This is the author's version which has not been fully edited and content may change prior to final publication. Citation information: DOI 10.1109/TON.2025.3646058
+1
+Intermittent Fault Diagnosis of Data Center Network CSDC Under Probabilistic Fault Model
+Limei Lin, Senior Member, IEEE, Yanze Huang*, Member, IEEE, Xiaoding Wang, Member, IEEE, Dajin Wang, Sun-Yuan Hsieh, IEEE Fellow, Jie Wu, IEEE Fellow
+
+Abstract--As the core infrastructures in the information systems, the data center networks carry a large number of tasks of data processing and storage. In a data center network, intermittent faults are often difficult to be found and dealt with in time because of their hiddenness and uncertainty. Once these faults accumulate to a certain extent, they can cause serious network outages and even lead to the collapse of the entire data center. In order to discover and resolve these potential problems in a timely manner, it is crucial to apply intermittent fault diagnosis, thus ensures the continuous and stable operation of the data center. In this paper, we propose the intermittent fault diagnosability tPI MC (Cn) for an n-dimensional data center network CSDC under the Preparata/Metze/Chien model (PMC model) by establishing the fault tolerance of the network. Additionally, under the PMC model, we propose a probabilistic multiple intermittent fault diagnosis algorithm (PMIFDPMC) with time complexity O(nN ) by preferentially generating weighted multiple test networks (GWMTN) where N is the scale of CSDC. Moreover, we apply the algorithm PMIFDPMC to a 7dimensional CSDC and a real-world dataset of the Internet of Things. Across different scenarios of intermittent fault nodes, we calculate the Accuracy, Recall, FNR, G-mean, and F1-score using various testing iterations. The experimental results demonstrate that, as the number of testing iterations of algorithm PMIFDPMC increases, the quantity of intermittent fault nodes that are correctly diagnosed also increases. This highlights the favorable performance and effectiveness of algorithm PMIFDPMC on the real-world dataset of the Internet of Things.
+Index Terms--Fault diagnosis, Reliability, Data center network, PMC model.
+I. INTRODUCTION
+T HE data center network is the core infrastructure of an information system, which acts as the "highway" of data flows and is responsible for the efficient and accurate transfers of data between servers, storage devices and users [2], [4], [7]. Its stability is directly related to the operation of the
+Limei Lin and Xiaoding Wang are with the College of Computer and Cyber Security, Key Laboratory of Network Security and Cryptology, Fujian Normal University, Fuzhou 350117, China. E-mail: linlimei@fjnu.edu.cn, wangdin1982@fjnu.edu.cn.
+Yanze Huang (*corresponding author) is with the School of Computer Science and Mathematics, Fujian University of Technology, Fuzhou 350118, China. E-mail: yzhuang@fjut.edu.cn.
+Dajin Wang is with the School of Computing, Montclair State University, Upper Montclair, NJ 07043. E-mail: wangd@mail.montclair.edu.
+Sun-Yuan Hsieh is with the Department of Computer Science and Information Engineering, National Cheng Kung University, Tainan 701, Taiwan. E-mail: hsiehsy@mail.ncku.edu.tw.
+Jie Wu is with the China Telecom Cloud Computing Research Institute, Beijing, 100088, China, and the Department of Computer and Information Sciences, Temple University, Philadelphia, PA 19122, USA. E-mail: jiewu@temple.edu.
+
+whole system [6], [10]. Through fault diagnosis, potential network problems can be discovered and resolved in a timely manner, preventing these problems from accumulating and causing system crashes [16]. The data center network connects the physical components of a data center, such as servers and switches, in a specific topology using cables and optical fibers, which play a pivotal role in data computation and communication [5], [11].
+A reliable data center network is the foundation of business continuity, ensuring that data flows smoothly and business is not interrupted in the event of equipment failure or network congestion [39]. During the operation of a data center network, encountering security threats or attacks that result in server node faults can potentially slow down communication and computation. More critically, it can lead to service outages, thus posing challenges to the reliability and availability of the data center network. Many scholars in the academic community enhance the reliability of data center networks by exploring the underlying topology of data center networks. Li et al. [9] introduced a server-centric network topology called BCube connected crossbars (BCCC), which addresses the challenge of multiple network interface card ports in BCube while inheriting its advantages. Zhang et al. [30] introduced a highly scalable data center network (HSDC) based on a hypercube topology. Wang et al. [26] proposed a data center network (BCDC) based on a cross-cube topology. This novel data center network takes into account issues related to increased fault tolerance path lengths between servers when switches experience faults. Wang et al. [27] introduced HSDCell, a highly scalable server-centric data center network that is built upon the DCell topology. This innovative design enables the utilization of cost-effective and standard switches and servers equipped with just three network ports, while still delivering exceptional network performance. Moreover, Lv et al. [20] proposed a high-performance server-centric data center network CSDC, with its topology based on a cross-cube network, which exhibits robust fault tolerance characteristics, overcoming the shortcomings of traditional tree-based data center networks such as high costs and severe bandwidth bottlenecks. Among these data center networks, CSDC is a particularly important one, as it possesses characteristics such as Hamiltonian connectivity, embeddability, and fault-tolerant pathways.
+With the rising likelihood of processor failures, fault diagnosis has gained paramount importance. The task of pinpointing malfunctioning processors within a system is known as system-level diagnosis. A pioneering self-diagnostic frame-
+
+Authorized licensed use limited to: Fuzhou University. Downloaded on January 06,2026 at 06:40:31 UTC from IEEE Xplore. Restrictions apply. © 2025 IEEE. All rights reserved, including rights for text and data mining and training of artificial intelligence and similar technologies. Personal use is permitted,
+but republication/redistribution requires IEEE permission. See https://www.ieee.org/publications/rights/index.html for more information.
+
+This article has been accepted for publication in IEEE Transactions on Networking. This is the author's version which has not been fully edited and content may change prior to final publication. Citation information: DOI 10.1109/TON.2025.3646058
+2
+
+work, referred to as the Preparata/Metze/Chien model (PMC model) [3], [18], [23], [35], [36], involves conducting all diagnostic tests between neighboring processors. As the scale of server nodes in a data center network gradually expands, the likelihood of server node faults also increases. Lv et al. [21] proposed a substructure-based fault diagnosis approach for the BCube data center network, establishing the reliability of BCube based on subsystems. This also marks the first instance of fault diagnosis within the subsystem structure of a data center network. Li et al. [12] analyzed the reliability of data center networks through both precise and imprecise diagnostic strategies. Wang et al. [28] introduced an efficient adaptive fault diagnosis algorithm to determine the actual status of server nodes in the data center network HSDC. Liu et al. [19] presented a novel category of network architectures known as circulant-based recursive networks and examined their diameter, connectivity, and notably, their fault diagnosability using two different system-level diagnostic models.
+However, data center network nodes are not only vulnerable to permanent failures, but can also experience intermittent faults. Intermittent faults are characterized by their sporadic, unpredictable occurrence, and in some cases, server nodes experiencing intermittent faults may self-recover [24]. Compared to permanent faults, diagnosing intermittent faults is more challenging. Intermittent faults can occur due to issues such as loose connections between devices in the data center network, installation problems, or short circuits in the wiring [25]. If intermittent faults are not detected and resolved promptly, they may gradually evolve into permanent faults due to an increased frequency of intermittent issues, thereby diminishing the reliability of the data center network.
+On the other hand, system-level diagnosis is an effective method for fault resilience [1], [29], [31], [32], which can enhance the overall reliability of the network. System-level diagnosis is achieved by conducting mutual tests among nodes and analyzing the results of these tests to determine the status of the nodes. Liang et al. [13] introduced certain conditions for intermittent fault diagnosis in interconnected networks under a system-level diagnostic model. Sun et al. [33] proposed certain measures of intermittent fault diagnosis for regular networks under the PMC model. Lin et al. [17] presented a reliable neural network-based intermittent fault diagnosis algorithm, which was designed to tackle the issue of recognizing partial syndrome faults in general r-regular networks. In 2023, Song et al. [34] proposed an intermittent fault diagnosis algorithm to diagnose intermittent fault nodes in a split-star network under the PMC model, and applied this algorithm to identify wireless sensor nodes experiencing intermittent faults in an Internet of Things-based wireless sensor network. In 2024, Fang et al. [8] studied the traits of intermittent fault diagnosis within the PMC model, leading them to formulate several theorems and lemmas specifically for intermittent fault diagnosability. Subsequently, they delineated the scope of intermittent fault diagnosability in product networks. Finally, they introduced the Auto-IFD algorithm to identify intermittent faults in hypercube networks by leveraging these theorems.
+We summarize the relevant work in Table I. To sum up, we are motivated by the fact that the intermittent
+
+fault diagnosis in well-known data center networks CSDC has not been studied. First, we study fault-tolerant properties of CSDC, and then propose the intermittent fault diagnosis strategies for the logical structure Cn of CSDC under the PMC model, as well as their application in real-world scenarios of the Internet of Things (IoT). Our contributions are listed as follows.
+(1) We determine the intermittent fault diagnosability tIP MC (Cn) of the logical structure Cn of n-dimensional data center network CSDC under the PMC model. We first construct two precise indistinguishable node-sets, then we compute the size of neighborhood set of a small subset, and finally we prove the intermittent fault diagnosability according to some known equivalent conditions.
+(2) Then, we propose a novel probabilistic multiple intermittent fault diagnosis algorithm, PMIFDPMC, with time complexity O(nN ) to identify intermittent faults in CSDC by preferentially generating weighted multiple test networks (GWMTN) where N is the scale of CSDC. It can be applied to a general interconnection network, and it is a self-diagnosis and adaptive algorithm without using prior testing information from outside of the interconnection network. Moreover, it can diagnose all the intermittent fault nodes when there are no more than tPI MC (Cn) intermittent fault nodes in CSDC, and it performs well when the number of intermittent fault nodes exceeds tPI MC (Cn).
+(3) Finally, we apply the algorithm PMIFDPMC to a realworld scenario of the Internet of Things with various intermittent fault nodes. The evaluation metrics in the experimental results, including Accuracy, Recall, FNR, G-mean and F1score, demonstrate that our proposed algorithm PMIFDPMC exhibits strong performance in the context of both data center networks (CSDC) and real-world scenario of the Internet of Things. Organization. Section II introduces some preliminaries. Section III presents the intermittent fault diagnosability of Cn under the PMC model. In Section IV, we propose an algorithm for diagnosing intermittent fault server nodes. Section V conducts several simulation experiments. Section VI concludes this article.
+II. PRELIMINARIES
+In this section, we present the definition of a data center network. Subsequently, we provide several pertinent definitions and fundamental terminologies in graph theory. Finally, we furnish the definition of intermittent fault diagnosis within the context of the PMC model.
+A. Terms and Related Definitions
+We use Gun = (VGun , EGun ) to denote an undirected graph Gun, where VGun represents the set of nodes of graph Gun, and EGun represents the set of edges of graph Gun. The logical topology of a data center network can be represented by an undirected graph Gun, where each node signifies a server within the data center network, and each edge signifies the ability of communication between servers. For any node a  VGun , if there exists h  VGun such that
+
+Authorized licensed use limited to: Fuzhou University. Downloaded on January 06,2026 at 06:40:31 UTC from IEEE Xplore. Restrictions apply. © 2025 IEEE. All rights reserved, including rights for text and data mining and training of artificial intelligence and similar technologies. Personal use is permitted,
+but republication/redistribution requires IEEE permission. See https://www.ieee.org/publications/rights/index.html for more information.
+
+This article has been accepted for publication in IEEE Transactions on Networking. This is the author's version which has not been fully edited and content may change prior to final publication. Citation information: DOI 10.1109/TON.2025.3646058
+3
+
+TABLE I SUMMARY OF RELEVANT WORK.
+
+underlying topology self-diagnostic framework
+system-level diagnosis
+intermittent fault diagnosis
+
+BCube connected crossbars (BCCC) highly scalable data center network (HSDC) data center network based on cross-cube (BCDC) highly scalable data center network (HS-DCell) data center network based on cross-cube (CSDC) Preparata/Metze/Chien model (PMC model)
+applications for fault resilience substructure-based approach for BCube precise and imprecise diagnostic strategies of data center networks efficient adaptive fault diagnosis algorithm of HSDC fault diagnosability of circulant-based recursive networks certain conditions for intermittent fault diagnosis certain measures of intermittent fault diagnosis reliable neural network-based intermittent fault diagnosis algorithm intermittent fault diagnosis algorithm of a split-star network Auto-IFD algorithm to identify intermittent faults in hypercube networks
+
+[9] [30] [26] [27] [20] [3], [18], [23], [35], [36] [1], [29], [31], [32] [21] [12] [28] [19] [13] [33] [17] [34] [8]
+
+(a, h)  EGun , then we refer to node h as the neighboring node of node a in graph Gun. We use NGun (a) to denote the set of neighboring nodes for any node a in graph Gun, i.e., NGun (a) = {h  VGun |(h, a)  EGun }. For the sake of convenience, we simplify the notation of NGun (a) as N (a). Moreover, the term |NGun (a)| is employed to denote the degree of node a in graph Gun, signifying the count of neighboring nodes. For a node subset Q of VGun , let NGun (Q) be the set of neighboring nodes of Q in graph Gun, i.e., NGun (Q) = ( NGun (a)) - Q. We use cn(Gun : h, j) to
+aQ
+represent the number of common neighbors of nodes h and j in graph Gun, and we set cn(Gun : h, j) = 0 when h and j are the same node.
+B. Data Center Network CSDC
+In this subsection, we provide the definition of a data center network along with relevant definitions and some properties of its logical structure.
+Definition 1: [20] For any given positive integer n  2, CSDC(n) is used to represent an n-dimensional data center network, with the specific definition as follows.
+A switch is identified as [zn+1zn . . . z2 : 0] and a server is identified as [zn+1zn . . . z2 : c], where c  {1, 2, . . . , n} and ze  {0, 1} for e  {2, 3, . . . n + 1}.
+The links are defined as (1) ([zn+1zn . . . z2 : 0], [zn+1zn . . . z2 : c]); (2) ([zn+1zn . . . z2 : c], [wn+1wn . . . w2 : c]), where · wc+1 = zc+1 (i.e., wc+1 = 1 - zc+1), · wd = zd for d  {c + 2, c + 3, . . . , n + 1}, · wc = zc if c is even, · w2k+3w2k+2  z2k+3z2k+2 (i.e., w2k+2 = z2k+2 and
+|w2k+3 - z2k+3|= w2k+2) for 0  k < (c - 1)/2.
+By abstracting the switches within the data center network, the logical structure of an n-dimensional data center network (CSDC(n)) is derived, denoted as Cn. Fig. 1 (left) displays the original architecture of the three-dimensional CSDC(3), while Fig. 1 (right) illustrates the corresponding logical structure C3.
+
+000:2
+
+000:0 000:1
+
+000:3
+
+100:2 100:0
+
+100:3 110:2 100:1
+
+010:2 010:0
+
+000:2 010:3
+
+000:3
+
+110:3
+
+010:1
+
+000:1 100:2
+
+100:3
+
+110:0 110:1
+
+100:1 111:1
+
+010:2
+
+010:3
+
+110:2 110:3
+
+010:1
+
+110:1 101:1
+
+111:1 111:2 111:0 111:3
+
+101:2
+
+101:1 101:0 101:3
+
+001:1
+
+001:2
+
+001:0
+
+001:3
+
+011:2
+
+011:1 011:0
+
+011:3
+
+111:2
+
+001:1
+
+001:2
+
+001:3
+
+101:2 111:3
+
+101:3
+
+011:1
+
+011:2
+
+011:3
+
+Fig. 1. The structures of CSDC(3) (left) and C3 (right).
+
+Definition 000:3
+
+2:
+
+[20]
+
+The
+
+graph
+
+Cn
+
+=
+
+(V
+
+(Cn), E(Cn))(n
+
+
+
+2) is000:2used to depict the logical structure of an n-dimensional
+
+data c000e:1 nter network (CSDC(n)), defined as follows.
+
+V (Cn) = {[in+1in . . . i2 : t] | t  {1, 2, . . . , n} and ie  {0, 1} for e  {2, 3, . . . n + 1}}.
+For any two distinct nodes w = [in+1in . . . i2 : t] and z = [jn+1jn . . . j2 : r] 111:3 of Cn, (w, z)  E(Cn) if and only if one of the following two conditions is satisfied:
+
+(1) t = r, and in+1in . . . i2 = jn+1jn . . . j2; (2) t = r, and
+
+· it+1 = jt+1 (i.e., it+1 = 1 - jt+1), · is = js for s  {t + 2, t + 3, . . . , n + 1}, · it = jt if t is even, · i2k+3i2k+2  j2k+3j2k+2 (i.e., i2k+2 = j2k+2 and
+|i2k+3 - j2k+3|= i2k+2) for 0  k < (t - 1)/2. Cn is an n-regular graph with n2n nodes and n22n-1 edges. Cn can be decomposed into 2n complete graphs, which are called the clusters of Cn. The node connectivity and edge connectivity of an n-dimensional Cn are both n.
+
+C. Intermittent Fault Diagnosability
+To enhance the inherent security of data center networks, we employ a system-level diagnostic methodology by integrating the PMC model. This allows us to diagnose servers
+
+Authorized licensed use limited to: Fuzhou University. Downloaded on January 06,2026 at 06:40:31 UTC from IEEE Xplore. Restrictions apply. © 2025 IEEE. All rights reserved, including rights for text and data mining and training of artificial intelligence and similar technologies. Personal use is permitted,
+but republication/redistribution requires IEEE permission. See https://www.ieee.org/publications/rights/index.html for more information.
+
+This article has been accepted for publication in IEEE Transactions on Networking. This is the author's version which has not been fully edited and content may change prior to final publication. Citation information: DOI 10.1109/TON.2025.3646058
+4
+
+experiencing intermittent faults within the data center network,
+
+thereby fortifying the intrinsic security of the data center net-
+
+work. Under the PMC model, if two nodes are interconnected,
+
+mutual testing can be conducted. When nodes h and j are
+
+interconnected, h can conduct tests on j, and conversely, j
+
+can perform tests on h. We use the binary values 0 and 1 to
+
+indicate the test results. If h is fault-free and the test result of
+
+h testing j is 0, then j is also fault-free. If the test result of
+
+h testing j is 1, then j is faulty. However, if h is faulty, we
+
+consider the generated test result to be unreliable. After each
+
+pair of interconnected nodes in Gun conducts mutual testings, we say that Gun conducts a one-round test, and the collection
+
+of all mutual testing results in one round is called a syndrome
+
+of Gun. Definition 3: [13] (1) Gun is tI -intermittent fault diagnos-
+
+able if the identified faulty nodes are indeed faulty and the
+
+fault-free nodes are always diagnosed as fault-free provided
+
+that there are at most tI intermittent fault nodes in Gun.
+
+(2) Gun is tI -intermittent fault diagnosable without repair if it is tI -intermittent fault diagnosable and by analyzing any
+
+updated syndrome, it is capable of identifying all faulty nodes
+
+corresponding to this syndrome.
+
+Lemma 1: [13] Under the PMC model, the equivalent
+
+condition for the unrepaired tI -intermittent fault diagnosis in Gun is that for any two arbitrary distinct subsets VSd1 and VSd2 with |VSd1 | tI and |VSd2 | tI , both VSd1 and VSd2 have received at least one test connection from the remaining
+
+set of nodes VGun - VSd1 - VSd2 . We [34] provided the definition of intermittent fault diag-
+
+nosability for Gun under the PMC model. The definition is as
+
+follows.
+
+Definition 4: [34] The intermittent fault diagnosability tPI MC (Gun) of Gun under the PMC model is defined as the highest achievable value of tI such that Gun is tI -intermittent
+
+fault diagnosable without repair.
+
+Next, we define a weighted multiple testing network, for
+
+short W M T NGun , within Gun as follows. Definition 5: For a given number k of one-round tests in
+
+Gun, the weighted multiple testing network W M T NGun is a testing network on Gun defined as follows.
+
+(1) The node set of W M T NGun is the node set of Gun. (2) The edge set of W M T NGun is generated among nodes in Gun based on the PMC model as follows. When nodes Vh and Vj are interconnected to each other, they undergo k
+
+mutual testings under the PMC model, resulting in testing
+
+edges ET (h, j) and ET (j, h) from Vh to Vj and vice versa. The weight ET k(h, j) of the testing edge from Vh to Vj is the
+
+difference between the number of 0-tests (i.e., the tests from
+
+Vh to Vj whose results are 0) and the number of 1-tests (i.e.,
+
+the tests from Vh to Vj whose results are 1).
+
+V1
+
+V2
+
+V1 1-test V2
+
+V1 ET7(1,2)=-1 V2
+
+0-test
+
+ET7(2,1)=4
+
+1-test 0-test 0-test 0-test ET7(4,1)=1 ET7(1,4)=5
+
+ET7(2,3)=7 ET7(3,2)=7
+
+0-test
+
+ET7(3,4)=7
+
+V4
+
+V3
+
+Gun
+
+V4
+
+0-test V3
+
+V4 ET7(4,3)=7 V3 WMTNGun
+
+Fig. 2. The process of generating a weighted mutiple testing network.
+
+In Fig. 2, in the initial network Gun, nodes are subjected to
+
+testing once under the PMC model, resulting in 1-test and 0test outcomes. Yellow nodes represent intermittent fault nodes, while green nodes represent fault-free nodes. The initial values of the weighted testing edges in the weighted multiple testing network are set to 0. If a test produces a 0-test result, the weight is incremented by 1, and if it produces a 1-test result, the weight is decremented by 1. As shown in Fig. 2, this is the process of performing 7 tests on Gun under the PMC model to generate a wighted multiple testing network (W M T N ). When fault-free nodes test each other, consistently yielding 0-test results throughout 7 rounds of testing, the resulting edge weights after 7 tests are as follows: ET 7(4, 3) = 7, ET 7(3, 4) = 7, ET 7(3, 2) = 7, and so on. However, when fault-free nodes are tested by intermittent fault nodes, the test outcomes depend on the state of the intermittent fault nodes, leading to 0-test results and 1-test results. As a result, we have ET 7(1, 2) = -1, ET 7(2, 1) = 4, and so on.
+III. INTERMITTENT FAULT DIAGNOSABILITY FOR Cn
+In this section, we will provide the precise value of intermittent fault diagnosability for data center networks CSDC under the PMC model.
+Lemma 2: Let Cn be the logical topology of an ndimensional data center network CSDC. Under the PMC model, the intermittent fault diagnosability of Cn is tPI MC (Cn)  n - 1 for n  2.
+Proof: We establish the proof of this lemma using the method of proof by contradiction. Let h be any node within the logical structure of the data center network Cn, where n  2. We assume that VSd1 = {h} and VSd2 = NCn (h). Because Cn is n-regular and possesses a connectivity of n for n  2, |VSd1 | n, |VSd2 | n and VSd1  VSd2 = . Obviously, the remaining set VCn - VSd1 - VSd2 has no testing edges to set VSd1 . By Lemma 1, the n-dimensional data center network is not n-intermittent fault diagnosable. By Definition 4, tPI MC (Cn)  n - 1 for n  2.
+Lemma 3: Let Cn be the logical topology of an ndimensional data center network CSDC. If Q  VCn and 1  |Q| n - 1, then |NCn (Q)| n, for n  2 . Proof: Note that Cn can be partitioned into 2n complete graphs, with each complete graph having n nodes. Based on the size of Q, we divide it into the following three cases.
+
+... h
+
+w
+
+j
+
+...
+
+...
+
+...
+
+...
+
+2n complete subgraph
+
+h
+
+j ...
+
+w
+
+Q
+Fig. 3. The illustration of subcase 2.1.
+
+Case 1: |Q|= 1.
+Let h be a node in Q. Since Cn is an n-regular network, |NCn (h)|= n  n.
+Case 2: 2  |Q| n - 1. Then n  3.
+
+Authorized licensed use limited to: Fuzhou University. Downloaded on January 06,2026 at 06:40:31 UTC from IEEE Xplore. Restrictions apply. © 2025 IEEE. All rights reserved, including rights for text and data mining and training of artificial intelligence and similar technologies. Personal use is permitted,
+but republication/redistribution requires IEEE permission. See https://www.ieee.org/publications/rights/index.html for more information.
+
+This article has been accepted for publication in IEEE Transactions on Networking. This is the author's version which has not been fully edited and content may change prior to final publication. Citation information: DOI 10.1109/TON.2025.3646058
+5
+
+Subcase 2.1: The nodes in Q are from |Q| different complete subgraphs of Cn (see Fig. 3).
+Then there is not any common neighboring node among three or more nodes in Q, and for any two nodes h, j  Q, cn(Cn : h, j)  1. Since 2  |Q| n - 1, we have
+
+|Q|
+
+|NCn (Q)|n|Q|-( cn(Cn : hi, hj)/2) - |Q|
+i,j=1
+
+n|Q|- 1 (|Q|2-|Q|) - |Q| 2
+
+=
+
+-
+
+1 |Q|2+(n
+
+-
+
+1 )|Q|
+
+2
+
+2
+
+2n - 3
+
+n.
+
+Subcase 2.2: The nodes in Q are from the same complete
+subgraph of Cn (see Fig. 4). Then for any two nodes h, j  Q, cn(Cn : h, j) = n - 2,
+and for any subset Q of nodes in Q with |Q| 2, the number of common neighboring nodes of all nodes in Q is n - |Q|.
+Thus, by the Principal of Inclusion and Exclusion, we have
+
+|NCn (Q)|
+
+|Q|
+=n|Q|+ (-1)i-1
+
+|Q|
+
+(n - i) - |Q|
+
+i
+
+i=2
+
+|Q|
+
+|Q|
+
+=(n - 1)|Q|-n
+
+|Q| (-1)i +
+
+|Q| (-1)ii
+
+i
+
+i
+
+i=2
+
+i=2
+
+|Q|
+
+=(n - 1)|Q|-n(
+
+|Q| (-1)i - 1 - (-|Q|))
+
+i
+
+i=0
+
+|Q|
++ (-1)i |Q|! i i! (|Q|-i))!
+i=2
+
+|Q|
+=(n - 1)|Q|+n - n|Q|+|Q| (-1)i (|Q|-1)! (i - 1)! (|Q|-i))!
+i=2
+
+|Q|
+=n - |Q|+|Q|
+
+|Q|-1 (-1)i
+
+i-1
+
+i=2
+
+|Q|-1
+
+=n - |Q|-|Q|
+
+|Q|-1 (-1)i
+
+i
+
+i =1
+
+|Q|-1
+
+=n - |Q|-|Q|(
+
+|Q|-1 (-1)i - 1) = n - |Q|+|Q|
+
+i
+
+i =0
+
+=n.
+
+w
+
+j
+
+...
+
+...
+
+...
+
+...
+
+...
+
+h
+
+v
+
+2n complete subgraph
+
+h
+
+j ...
+
+w
+
+v
+
+Q
+Fig. 4. The illustration of subcase 2.2.
+
+Subcase 2.3: The nodes in Q are from r different complete
+
+subgraphs K1, K2, . . . , Kr of Cn (see Fig. 5), where 2  r  |Q|-1.
+
+w
+
+j
+
+...
+
+...
+
+v
+
+...
+
+...
+
+...
+
+h
+
+u
+
+2n complete subgraph
+
+h
+
+j ...
+
+w
+
+u v
+
+Q
+
+Fig. 5. The illustration of subcase 2.3.
+
+Let Qi = Q  Ki for 1  i  r. Then the intersection of three or more sets of neighboring nodes from {NCn (Q1), NCn (Q2), . . . , NCn (Qr)} are empty, and for any two sets Qi and Qj of neighboring nodes, we have |NCn (Qi)  NCn (Qj)| 1, where 1  i, j  r. Thus
+
+|NCn (Q)|
+r
+
+| NCn (Qi)|-|Q|
+
+i=1 r
+
+= |NCn (Qi)|-
+
+|NCn (Qi)  NCn (Qj )|-|Q|
+
+i=1
+
+1i<jr
+
+rn
+
+-
+
+1 (r2
+
+-
+
+r)
+
+-
+
+|Q|=
+
+- 1 r2
+
++
+
+(n
+
++
+
+1 )r
+
+-
+
+|Q|
+
+2
+
+2
+
+2
+
+2n - 1 - |Q|
+
+n.
+
+Hence, |NCn (Q)| n for any Q  VCn with 1  |Q| n - 1. Therefore, the lemma holds.
+
+Theorem 1: Let Cn be the logical topology of an n-dimensional data center network CSDC. Under the PMC model, the intermittent fault diagnosability of Cn is tIP MC (Cn) = n - 1. Proof: By Lemma 2, we have tPI MC (Cn)  n - 1 for n  2. Let VSd1 and VSd2 be two arbitrary subsets of nodes of VCn such that |VSd1 | n - 1, |VSd2 | n - 1 and VSd1  VSd2 = . By Lemma 3, |NCn (VSd1 )| n and |NCn (VSd2 )| n. These imply that there is at least one testing edge from the remaining set VCn - VSd1 - VSd2 to both VSd1 and VSd2 . Therefore, tPI MC (Cn)  n - 1 by Lemma 1 and Definition 4, and hence tIP MC (Cn) = n - 1.
+IV. PROBABILISTIC MULTIPLE INTERMITTENT FAULT DIAGNOSIS ALGORITHM
+In this section, we introduce a probabilistic multiple intermittent fault diagnosis algorithm (PMIFDPMC) to diagnose servers experiencing intermittent faults in the data center network CSDC under the PMC model (see Algorithm 1). It can diagnose all the intermittent fault nodes when there are no more than tPI MC (Cn) intermittent fault nodes in CSDC. Also, it performs well when the number of intermittent fault nodes exceeds tPI MC (Cn). In fact, it can be applied to a general interconnection network, and it is a self-diagnosis and adaptive algorithm without using prior testing information from outside of the interconnection network. Additionally, we introduce
+
+Authorized licensed use limited to: Fuzhou University. Downloaded on January 06,2026 at 06:40:31 UTC from IEEE Xplore. Restrictions apply. © 2025 IEEE. All rights reserved, including rights for text and data mining and training of artificial intelligence and similar technologies. Personal use is permitted,
+but republication/redistribution requires IEEE permission. See https://www.ieee.org/publications/rights/index.html for more information.
+
+This article has been accepted for publication in IEEE Transactions on Networking. This is the author's version which has not been fully edited and content may change prior to final publication. Citation information: DOI 10.1109/TON.2025.3646058
+6
+
+V1
+
+V2
+
+V1 ETm(1,2)=k1 ETm(2,1)=k2
+
+V2 Iterate through the weighted V1
+multiple testing
+
+Obtain
+
+V2
+
+normal
+
+V2
+
+server nodes
+
+network to
+
+Execute m tests
+
+obtain testing edges with weight m
+
+V4
+
+V3
+
+ETm(1,4)=k3 ETm(4,1)=k4
+ETm(3,2)=m ETm(2,3)=m
+ETm(3,2)=m ETm(2,3)=m
+
+Obtain intermittent fault server
+nodes
+
+ETm(3,4)=m
+
+ETm(3,4)=m
+
+V1
+
+V4
+
+V3
+
+V4
+
+ETm(4,3)=m V3
+
+V4
+
+V3
+
+ETm(4,3)=m
+
+Fig. 6. The illustration of the algorithm PMIFDPMC.
+
+an algorithm (GWMTN) for constructing a multiple testing network that we propose in the Definition 5 (see Algorithm 2). The algorithm GWMTN relies on the testing rules defined by the PMC model. The initial values of testing edges are set to be 0. When the test result between two nodes yields 0, the weight of the testing edge is increased by 1. In the event of a test result of 1, the weight of the testing edge is decreased by 1. Through repeated testing iterations, a weighted multiple testing network is constructed. Since the PMC model is a system-level diagnosis model, the algorithm GWMTN is an adaptive algorithm and it integrates the information of mutual testings in all testing iterations. The algorithm OBmWS (see Algorithm 3) is used to find all components of a multiple testing network where for each pair of interconnected nodes, the weights of their testing edges are both m. By using the algorithm GWMTN and the algorithm OBmWS, it is not necessary to repeatedly traverse the edges and test results of CSDC, thus the time complexity of the algorithm PMIFDPMC is reduced. The algorithm PMIFDPMC identifies all nodes in those components with the largest number of nodes obtained in the algorithm OBmWS as fault-free, and it identifies their neighboring nodes as faulty.
+Theorem 2: The time complexity of algorithm PMIFDPMC is O(nN ), where n is the dimension of the data center network CSDC, and N = n2n. Proof: Constructed through testing the data center network CSDC, the multiple test network has a total of nN (i.e., n22n) edges. Thus, the time expenditure of algorithm PMIFDPMC is as follows.
+· Step 1: It takes O(1) time; · Step 2: It takes O(m(n+N )) = O(N ) time as it traverses
+all nodes and all edges of Cn m times to build the multiple test network W M T NDCN ; · Step 3: It takes O(n + N ) = O(N ) time as it traverses each node and each edge of W M T NDCN once; · Steps 4-5: They take O(n) time; · Step 6: It takes O(nN ) time; · Step 7: It takes O(n); · Step 8: It takes O(1) time. · Steps 1-8: They take O(1) + O(N ) + O(N ) + O(n) + O(nN ) + O(n) + O(1) = O(nN ) time.
+Therefore, the theorem holds. Given a threshold pcorrect (pcorrect  [0, 1]) for the prob-
+
+Algorithm 1 Probabilistic Multiple Intermittent Fault Diagno-
+sis Under the PMC model (PMIFDPMC) (see Fig. 6)
+Require: An n-dimensional data center network Cn, a set ViDf CN of intermittent fault servers with |ViDf CN | n - 1, and an integer m of number of one-round tests.
+Ensure: A set IVfDfCN of identified fault-free servers and a set IViDf CN of identified faulty servers.
+1: IVfDfCN = , IViDf CN = . /*The symbol  denotes the empty set.*/
+2: Acquire the weighted multiple test network W M T NDCN
+using the algorithm GWMTN (see Algorithm 2).
+3: Acquire the bidirectional m-weighted subgraph Sub of
+W M T NDCN (see Algorithm 3).
+4: Acquire the union SubLa of all nodes in those compo-
+nents of Sub with the largest number of nodes.
+5: Identify nodes in SubLa as fault-free servers, and include them into IVfDfCN .
+6: Identify nodes in NCn (SubLa) as faulty servers, and include them into IViDf CN .
+7: Identify the remaining nodes in Cn as fault-free servers and include them into set IVfDfCN .
+8: return IVfDfCN and IViDf CN .
+
+ability of correctly diagnosing all intermittent fault nodes, and a probability q (q  [0, 1]) of a single node in the data center network experiencing intermittent faults. Under the PMC model, when a faulty node tests any other node in any state, the test results are randomly determined as either 0 or 1. The probability that the test result of a faulty node testing another node is 0, is denoted as pt. Let tIP MC (Cn) represent the intermittent fault diagnosability of the logical topology structure Cn of the data center network CSDC.
+Theorem 3: When the number m of iterations of executing algorithm GWMTN satisfies
+
+m
+
+
+
+1
+
+ln
+
+1
+
+-
+
+p tPI MC (Cn)
+correct
+
+max{
+
+2
+
+,
+
+1
+
+ln
+
+1 - p tIP MC (Cn)
+correct
+2(tPI MC (Cn) - 1)
+
+},
+
+ln(1 - q) ln((1 - q)2 + (qpt)2)
+
+the probability that the algorithm PMIFDPMC correctly diagnoses all intermittent fault nodes achieves pcorrect. Proof: We assume that the occurrence of intermittent faults in
+
+Authorized licensed use limited to: Fuzhou University. Downloaded on January 06,2026 at 06:40:31 UTC from IEEE Xplore. Restrictions apply. © 2025 IEEE. All rights reserved, including rights for text and data mining and training of artificial intelligence and similar technologies. Personal use is permitted,
+but republication/redistribution requires IEEE permission. See https://www.ieee.org/publications/rights/index.html for more information.
+
+This article has been accepted for publication in IEEE Transactions on Networking. This is the author's version which has not been fully edited and content may change prior to final publication. Citation information: DOI 10.1109/TON.2025.3646058
+7
+
+Algorithm 2 Generating Weighted Multiple Test Network
+
+(GWMTN).
+
+Require: An n-dimensional data center network Cn, a set ViDf CN of intermittent fault servers with |ViDf CN | n - 1, and an integer m of number of one-round tests.
+
+Ensure: A weighted multiple test network W M T NDCN . 1: Let the node set of W M T NDCN be the node set of Cn. 2: if server Vh is able to communicate with server Vj then 3: Incorporate two testing edges ET (h, j) and ET (j, h)
+
+from Vh to Vj and vise versa into the edge set of
+W M T NDCN . 4: ET 0(h, j) = 0, ET 0(j, h) = 0. /*The initial weights
+
+of the testing edges are 0.*/
+
+5: end if
+
+6: for 1  i  m do
+
+7: for each pair of interconnected nodes Vh and Vj in
+
+W M T NDCN do
+
+8:
+
+if the test result from Vh to Vj is 0 then
+
+9:
+
+ET i(h, j) = ET i-1(h, j) + 1.
+
+10:
+
+else
+
+11:
+
+ET i(h, j) = ET i-1(h, j) - 1.
+
+12:
+
+end if
+
+13:
+
+if the test result from Vj to Vh is 0 then
+
+14:
+
+ET i(j, h) = ET i-1(j, h) + 1.
+
+15:
+
+else
+
+16:
+
+ET i(j, h) = ET i-1(j, h) - 1.
+
+17:
+
+end if
+
+18: end for
+
+19: end for
+
+20: return W M T NDCN .
+
+Algorithm 3 Obtaining Bidirectional m-Weighted Subgraph
+
+of Weighted Multiple Test Network (OBmWS).
+
+Require: A weighted multiple test network W M T NDCN , and an integer m of number of one-round tests.
+
+Ensure: The bidirectional m-weighted subgraph Sub of
+
+W M T NDCN . 1: for 1  i  m do
+
+2: SubVi = , SubEi = . 3: end for
+
+4: T emp = , N add = , V is = , N eib = , i = 1.
+
+5: for Vh  VW MT NDCN - V is do 6: T emp = {Vh}, SubVi = {Vh}, V is = V is  {Vh}. 7: while T emp =  do
+
+8:
+
+N add = .
+
+9:
+
+for Vj  T emp do
+
+10:
+
+N eib = NW MT NDCN (Vj ) - V is.
+
+11:
+
+for Vj  N eib do
+
+12:
+
+if ET m(j, j) = m and ET m(j, j) = m then
+
+13:
+
+N add = N add  {Vj }, SubEi = SubEi 
+
+{ET (h, j), ET (j, h)}.
+
+14:
+
+end if
+
+15:
+
+end for
+
+16:
+
+V is = V is  N add, SubVi = SubVi  N add.
+
+17:
+
+end for
+
+18:
+
+T emp = N add.
+
+19: end while
+
+20: i = i + 1.
+
+21: end for
+
+22: return Sub = {(SubVi, SubEi) | 1  i  m}.
+
+one node does not impact the other nodes. The probability of a single node functioning normally is 1 - q.
+For an intermittent fault node h, if there exists a node j which has testing edges connected to h with the mutual test results between h and j consistently yielding 0 within m consecutive tests, and h is not a neighboring node of SubLa (see Algorithm 1), then h cannot be correctly diagnosed.
+Suppose there are x intermittent fault nodes which have testing edges connected to h, where 0  x  tIP MC (Cn)-1 = n - 2. Since h has n neighboring nodes, there is at least one fault-free node which has testing edges connected to h. For 0  y  m, the probability that h exhibits a faulty state in y tests within m consecutive tests is
+
+m y
+
+qy(1 - q)m-y.
+
+When y = 0, h functions normally within m consecutive tests. Thus the mutual test results between h and any of its fault-free neighboring nodes consistently yield 0 within m consecutive tests, and hence h cannot be correctly diagnosed in this case.
+When y  1, if there exists at least one intermittent fault node j which has testing edges connected to h, such that j exhibits a faulty state in exactly the same y tests of h, and the mutual test results between h and j consistently yield 0 within these y tests, then the mutual test results between h and j consistently yield 0 within m consecutive tests. Thus
+
+h cannot be correctly diagnosed in this case. The probability that j exhibits a faulty state in exactly the same y tests of h, and the mutual test results between h and j consistently yield 0 within these y tests, is
+qy(1 - q)m-yp2t y,
+while the probability that j does not exhibit a faulty state in exactly the same y tests of h, or the mutual test results between h and j do not consistently yield 0 within these y tests, is
+1 - qy(1 - q)m-yp2t y.
+Thus the probability that every node which has testing edges connected to h either does not exhibit a faulty state in exactly the same y tests of h, or the mutual test results between h and it do not consistently yield 0 within these y tests, is
+(1 - qy(1 - q)m-ypt2y)x.
+Therefore, the probability that there exists at least one intermittent fault node j which has testing edges connected to h, such that j exhibits a faulty state in exactly the same y tests of h, and the mutual test results between h and j consistently yield 0 within these y tests, is
+1 - (1 - qy(1 - q)m-ypt2y)x.
+For the rest of cases, there is not any node which has testing edges connected to h such that their mutual test results
+
+Authorized licensed use limited to: Fuzhou University. Downloaded on January 06,2026 at 06:40:31 UTC from IEEE Xplore. Restrictions apply. © 2025 IEEE. All rights reserved, including rights for text and data mining and training of artificial intelligence and similar technologies. Personal use is permitted,
+but republication/redistribution requires IEEE permission. See https://www.ieee.org/publications/rights/index.html for more information.
+
+This article has been accepted for publication in IEEE Transactions on Networking. This is the author's version which has not been fully edited and content may change prior to final publication. Citation information: DOI 10.1109/TON.2025.3646058
+8
+
+consistently yield 0 within m consecutive tests, thus h can and
+
+always be correctly diagnosed for the rest of cases.
+
+Consequently, the probability that an intermittent fault node cannot be correctly diagnosed is less than or equal to
+
+(1 - q)m
+
+m
++
+
+m y
+
+qy(1 - q)m-y(1 - (1 - qy(1 - q)m-yp2t y)x)
+
+y=1
+
+m
+=(1 - q)m +
+
+m qy(1 - q)m-y
+
+y
+
+y=1
+
+m
+-
+
+m y
+
+qy(1 - q)m-y(1 - qy(1 - q)m-yp2t y)x
+
+y=1
+
+m
+=1 -
+
+m y
+
+qy(1 - q)m-y(1 - qy(1 - q)m-yp2t y)x,
+
+y=1
+
+1
+
+(tIP MC (Cn) - 1)((1 - q)2
+
++ (qpt)2)m
+
+
+
+1 - p tIP MC (Cn)
+correct
+2
+
+,
+
+and hence
+
+1
+
+ps
+
+
+
+1
+
+-
+
+1
+
+-
+
+p tPI MC (Cn)
+correct
+2
+
+1
+
+-
+
+1
+
+-
+
+p tPI MC (Cn)
+correct
+
+2
+
+1
+= p . tPI MC (Cn)
+correct
+
+Therefore, the probability that the algorithm PMIFDPMC
+
+correctly diagnoses all intermittent fault nodes is greater or equal to ptsPI MC (Cn)  pcorrect.
+In Theorem 2, we present the time complexity of algo-
+rithm PMIFDPMC, which is O(nN ). However, in differ-
+ent production environments, the number m of iterations
+
+of executing algorithm GWMTN varies, and the operational overhead increases as m increases. In fact, the operational overhead is linearly increasing on m. Theoretically, m should
+
+and hence the probability ps that an intermittent fault node be sufficiently large to ensure that the algorithm PMIFDPMC
+
+can be correctly diagnosed is greater than or equal to
+
+can correctly diagnose all intermittent fault nodes. In order
+
+m
+1 - (1 -
+y=1
+
+m y
+
+qy(1 - q)m-y(1 - qy(1 - q)m-yp2t y)x)
+
+to estimate the operational overhead, we prove a bound of m from a probabilistic point of view in Theorem 3 that the algorithm PMIFDPMC correctly diagnose all intermittent fault
+
+m
+=
+
+m y
+
+qy(1 - q)m-y(1 - qy(1 - q)m-ypt2y)x.
+
+y=1
+
+nodes with a probability achieving a given threshold pcorrect. Moreover, the algorithm PMIFDPMC is based on the
+weighted multiple test network W M T NDCN . However, in
+
+Since 0  x q)m-yp2t y 
+
+ 1,
+
+tIP MC (Cn) - 1 = n - 2 the probability ps that an
+
+and 0  qy(1 - intermittent fault
+
+node can be correctly diagnosed is
+
+production environments, the time consumption of mutual tests will affect the operational overhead. When a fault-free node h tests an intermittent fault node j, there may be some time delay before h receives a response from j. If the time delay
+
+ps
+
+is too large, then the operational overhead is high in obtaining
+
+m
+
+
+m y
+
+qy(1 - q)m-y(1 - xqy(1 - q)m-yp2t y)
+
+y=1
+
+the weighted multiple test network W M T NDCN . From the probabilistic point of view, if h receives the response from j after a high time delay, then j is probably faulty, and it is
+
+m
+=
+
+m
+
+m
+qy(1 - q)m-y - x
+
+y
+
+m y
+
+(qpt)2y(1 - q)2(m-y)
+
+reasonable to mark the test result a threshold for the time delay of
+
+as 1. Therefore, we can set receiving a response in the
+
+y=1
+
+y=1
+
+mutual test of each pair of interconnected nodes in practice,
+
+m
+
+
+m qy(1 - q)m-y - (1 - q)m
+
+where the test result is marked as 1 if the time delay is greater
+
+y
+
+than the threshold. In this way, we can reduce the service
+
+y=0
+
+m
+-x
+
+m y
+
+(qpt)2y(1 - q)2(m-y)
+
+y=0
+
+disruption during diagnosis. V. EXPERIMENTAL SIMULATION AND RESULT
+
+=1 - (1 - q)m - x((1 - q)2 + (qpt)2)m
+
+ANALYSIS
+
+1 - (1 - q)m - (tPI MC (Cn) - 1)((1 - q)2 + (qpt)2)m
+
+In our simulation experiments, we focus solely on intermit-
+
+Since 0  ps  1 and there are no more than tPI MC (Cn) =
+
+n - 1 intermittent fault nodes in Cn, the probability that
+
+the algorithm PMIFDPMC correctly diagnoses all intermittent
+
+fault
+
+nodes
+
+is
+
+greater
+
+than
+
+or
+
+equal
+
+to
+
+p . tIP MC (Cn)
+s
+
+Therefore,
+
+when
+
+tent node faults. The probability of intermittent node faults is set at 50%. The algorithm PMIFDPMC is run 100,000 times to compute the average value, aiming to reduce experimental errors to the greatest extent as possible.
+
+1
+
+m
+
+
+
+1
+
+ln
+
+1
+
+-
+
+p tIP MC (Cn)
+correct
+
+max{
+
+2
+
+ln(1 - q)
+
+,
+
+ln
+
+1 - p tIP MC (Cn)
+correct
+2(tPI MC (Cn) - 1)
+
+ln((1 - q)2 + (qpt)2)
+
+},
+
+we have
+
+1
+
+(1 - q)m
+
+
+
+1 - p tPI MC (Cn)
+correct
+
+,
+
+2
+
+A. The Analysis of Time Complexity
+In this subsection, we compare the time complexity of the algorithm PMIFDPMC with those of other algorithms. Lin et al. [15] proposed a local diagnosis algorithm with a time complexity of O(N (log N )2) in the comparative model, where N represents the total number of nodes in the network. Ziwich et al. [37] proposed a comparison-based
+
+Authorized licensed use limited to: Fuzhou University. Downloaded on January 06,2026 at 06:40:31 UTC from IEEE Xplore. Restrictions apply. © 2025 IEEE. All rights reserved, including rights for text and data mining and training of artificial intelligence and similar technologies. Personal use is permitted,
+but republication/redistribution requires IEEE permission. See https://www.ieee.org/publications/rights/index.html for more information.
+
+This article has been accepted for publication in IEEE Transactions on Networking. This is the author's version which has not been fully edited and content may change prior to final publication. Citation information: DOI 10.1109/TON.2025.3646058
+9
+
+diagnosis algorithm for arbitrary topological systems with a time complexity of O(N t2), where t represents the maximum number of faulty units, and  signifies the maximum degree of nodes in the system. Liang et al. [14] introduced a t/k-fault diagnosis algorithm for n-dimensional hypercube networks with a time complexity of O(N (log N )2). A fault diagnosis algorithm with a time complexity of O(N n2) applied to nconnected networks was proposed by Lv et al. [22], where n represents the network's connectivity. Zhu et al. [38] introduced a fault diagnosis algorithm with a time complexity of O(N (log N )2 log m + N (log N )4), where m represents the number of edges inferred from the syndrome of the test graph G. Because O(N (log N )2 log m + N (log N )4) is too long, we represent it as O(K) in the Fig. 7. We compare the time complexity of our algorithm PMIFDPMC with the aforementioned algorithms as follows (see Fig. 7). Note that O(nN ) < O(N n2) = O(N log(N )2) < O(N t2) < O(N (log N )2 log m + N (log N )4).
+K
+
+Fig. 8. An illustration of the 7-dimensional CSDC with 896 nodes and 6272 edges.
+
+Time Complexity
+Value of metrics
+
+Nt2
+Nn2
+nN
+0 PMIOFuDrsPMC[L25in] L[2ia7n]g [2L8v] Z[i2w6i]ch [Z2h9u] Different algorithms
+Fig. 7. Comparison of the time complexities of different algorithms.
+B. Performance Analysis for Data Center Network We carry out experimental validation for the algorithm
+PMIFDPMC on a 7-dimensional CSDC. This network utilizes transparent switches and comprises 896 nodes with 6272 edges. We utilize the GEPHI software to visualize the topology of this network (see Fig. 8).
+We use metrics including Accuracy, Recall, False Negative Rate (FNR), G-mean, and F1-score [34] to evaluate the performance and efficiency of the algorithm PMIFDPMC. By adjusting the number of test iterations in the algorithm, different parameters are derived, enabling the calculation of distinct evaluation metrics for comparison purposes.
+Based on the number of nodes experiencing intermittent faults, we categorize the experimental results for analysis into two cases.
+Case 1: No. of intermittent faults is n - 1 (n represents the dimension of the data center network).
+Fig. 9 and Table II demonstrate the execution of the algorithm PMIFDPMC on the 7-dimensional CSDC with 6 intermittent fault nodes. The evaluation is carried out under different numbers of test iterations, showcasing metrics such as Accuracy, Recall, False Negative Rate (FNR), G-mean, and F1-score. We can notice that with an increase in the number of test iterations, the Accuracy also increases. When the number of test iterations reaches 14, the Accuracy reaches 99.94%.
+
+1
+
+0.9
+
+Accuracy
+
+Recall
+
+0.8
+
+FNR
+
+F1
+
+0.7
+
+G-mean
+
+0.6
+
+0.5
+
+0.4
+
+0.3
+
+0.2
+
+0.1
+
+0
+
+0
+
+5
+
+10
+
+15
+
+20
+
+25
+
+Number of tests
+
+Fig. 9. Accuracy, Recall, FNR, G-mean, F1-score under different numbers of tests of the algorithm PMIFDPMC executed in the 7-dimensional CSDC with 6 intermittent faults.
+
+When the number of test iterations reaches 24, the Accuracy reaches 1. This suggests that as the number of test iterations increases, the probability of nodes being accurately diagnosed also gradually rises. This also indirectly demonstrates that the algorithm PMIFDPMC possesses a strong capability to differentiate between intermittent fault nodes and fault-free nodes, showcasing its notable performance. As the number of test iterations increases, the FNR progressively decreases and ultimately reaches 0. When the number of test iterations reaches 22, the FNR decreases to 0.5%. This suggests that as the number of test iterations increases, the likelihood of intermittent fault nodes being incorrectly diagnosed as faultfree nodes decreases. As the number of test iterations keeps increasing, the Recall also consistently rises and reaches 100%, ensuring accurate diagnosis of intermittent fault nodes. When the number of test iterations is 18, the Recall value is 95.66%. As the number of test iterations increases, both Gmean and F1-score continue to rise. When the number of test iterations reaches 12, the G-mean reaches 90.09%, and the
+
+Authorized licensed use limited to: Fuzhou University. Downloaded on January 06,2026 at 06:40:31 UTC from IEEE Xplore. Restrictions apply. © 2025 IEEE. All rights reserved, including rights for text and data mining and training of artificial intelligence and similar technologies. Personal use is permitted,
+but republication/redistribution requires IEEE permission. See https://www.ieee.org/publications/rights/index.html for more information.
+
+This article has been accepted for publication in IEEE Transactions on Networking. This is the author's version which has not been fully edited and content may change prior to final publication. Citation information: DOI 10.1109/TON.2025.3646058
+10
+
+TABLE II SUMMARY OF EVALUATION METRICS UNDER DIFFERENT NUMBERS OF TESTS IN THE 7-DIMENSIONAL CSDC WITH 6 INTERMITTENT FAULT NODES.
+
+No. of Test
+Accuracy Recall FNR G-mean F1-score
+
+2
+99.35% 3.66% 96.34% 19.14% 7.07%
+
+4
+99.44% 17.83% 82.17% 42.22% 30.26%
+
+6
+99.59% 39.5% 60.5% 62.84% 56.63%
+
+8
+99.71% 58% 42%
+76.15% 73.41%
+
+10
+99.81% 73% 27%
+85.44% 84.39%
+
+12
+99.87% 81.16% 18.84% 90.09% 89.6%
+
+14
+99.94% 92.5% 7.5% 96.17% 96.1%
+
+16
+99.96% 94.5% 5.5% 97.21% 97.17%
+
+18
+99.97% 95.66% 4.34% 97.8% 97.78%
+
+20
+99.994% 99.16% 0.84% 99.58% 99.58%
+
+22
+99.996% 99.5% 0.5% 99.74% 99.74%
+
+24
+100% 100%
+0% 100% 100%
+
+Value of metrics
+
+Value of metrics
+
+Value of metrics
+
+Value of metrics
+
+1
+
+1
+
+1
+
+1
+
+0.8
+
+Accuracy 0.8
+
+Accuracy 0.8
+
+Accuracy 0.8
+
+Accuracy
+
+0.6 0.4
+
+Recall
+
+0.6
+
+FNR
+
+F1
+
+0.4
+
+Recall
+
+0.6
+
+FNR
+
+F1
+
+0.4
+
+Recall
+
+0.6
+
+FNR
+
+F1
+
+0.4
+
+Recall FNR F1
+
+0.2
+
+G-mean
+
+0.2
+
+G-mean
+
+0.2
+
+G-mean
+
+0.2
+
+G-mean
+
+0 0 5 10 15 20 Number of tests
+
+0 0 5 10 15 20 Number of tests
+
+0 0 5 10 15 20 Number of Tests
+
+0 0 5 10 15 20 Number of tests
+
+(a) 7 intermittent fault nodes (b) 8 intermittent fault nodes (c) 9 intermittent fault nodes (d) 10 intermittent fault nodes
+
+Value of metrics
+
+Value of metrics
+
+Value of metrics
+
+Value of metrics
+
+1
+
+1
+
+1
+
+1
+
+0.8
+
+Accuracy
+
+0.8
+
+Accuracy
+
+0.8
+
+Accuracy
+
+0.8
+
+Accuracy
+
+0.6
+
+Recall FNR
+
+0.6
+
+Recall
+
+0.6
+
+FNR
+
+Recall FNR
+
+0.6
+
+Recall FNR
+
+0.4
+
+F1
+
+0.4
+
+F1
+
+0.4
+
+F1
+
+0.4
+
+F1
+
+0.2
+
+G-mean
+
+0.2
+
+G-mean
+
+0.2
+
+G-mean
+
+0.2
+
+G-mean
+
+0 0 5 10 15 20 25 30 Number of tests
+
+0 0 5 10 15 20 25 30 Number of tests
+
+0 0 5 10 15 20 25 30 Number of tests
+
+0 0 5 10 15 20 25 30 Number of tests
+
+(e) 40 intermittent fault nodes (f) 60 intermittent fault nodes (g) 80 intermittent fault nodes (h) 100 intermittent fault nodes
+
+Fig. 10. Accuracy, Recall, FNR, G-mean, and F1-score under different numbers of tests of the algorithm PMIFDPMC executed in the 7-dimensional CSDC with the number of intermittent faults ranging from 7 to 100.
+
+F1-score reaches 89.6%.
+In summary, within the 7-dimensional CSDC, when the number of nodes experiencing intermittent faults is n - 1, the intermittent fault nodes are continuously and accurately diagnosed as the frequency of testing iterations increases.
+Case 2: No. of intermittent faults exceeds n - 1.
+Additionally, we conduct experiments on the 7-dimensional CSDC, where the count of nodes experiencing intermittent faults surpasses the diagnostic threshold tIP MC (Cn) for intermittent faults using the algorithm PMIFDPMC. In Fig. 10(a), 10(b), 10(c), 10(d), and Table III, we showcase the execution of the algorithm PMIFDPMC within the 7-dimensional CSDC, where the number of nodes experiencing intermittent faults surpasses the intermittent fault diagnostic threshold. We present different evaluation metric values including Accuracy, Recall, FNR, G-mean, and F1-score for various numbers of testing iterations. The outcomes from Fig. 10 suggest that with an increase in the number of testing iterations, the accuracy of identifying intermittent fault nodes also rises. For example, when there are 7 intermittent fault nodes, Accuracy, Recall, Gmean, and F1-score increase as the number of testing iterations rises, while the FNR decreases with the growing number of testing iterations. As an example, when there are 8 intermittent fault nodes, at the 14th testing iteration, the Accuracy reaches 99.91%, the Recall is 90.25%, the FNR value is 9.75%, and the values for G-mean and F1-score are 95% and 94.87%, respectively. In the 7-dimensional CSDC with 9 intermittent
+
+fault nodes, as the number of testing iterations increases to 22, the accuracy reaches 99.98%, the Recall reaches 98.55%, the FNR reduces to 1.45%, and both the G-mean and F1score reach 99.27%. When the number of intermittent fault nodes ranges from 7 to 10, and testing iterations increase to 22, the diagnostic node Accuracy ranges between 99.98% and 99.994%.
+As depicted in Fig. 10(e), 10(f), 10(g), 10(h), and Table IV, with the increasing number of intermittent fault nodes in the 7-dimensional CSDC, diagnosing these intermittent fault nodes correctly necessitates an increasing number of tests for the algorithm PMIFDPMC. When the algorithm PMIFDPMC performs 24 tests, the evaluation metrics for different numbers of intermittent fault nodes in the 7-dimensional CSDC exhibit some variations. The FNR ranges from 0.52% to 1.05%, and Recall falls within the range of 98.95% to 99.48%.
+When running the algorithm PMIFDPMC with a test frequency of 4, we illustrate the accuracy in Fig. 11. It is evident that as the number of intermittent fault nodes increases in the 7-dimensional CSDC, the accuracy gradually decreases.
+In conclusion, the algorithm PMIFDPMC demonstrates strong performance on the 7-dimensional CSDC, even when the number of intermittent fault nodes in the data center network significantly exceeds the capacity for intermittent fault diagnosis.
+
+Authorized licensed use limited to: Fuzhou University. Downloaded on January 06,2026 at 06:40:31 UTC from IEEE Xplore. Restrictions apply. © 2025 IEEE. All rights reserved, including rights for text and data mining and training of artificial intelligence and similar technologies. Personal use is permitted,
+but republication/redistribution requires IEEE permission. See https://www.ieee.org/publications/rights/index.html for more information.
+
+This article has been accepted for publication in IEEE Transactions on Networking. This is the author's version which has not been fully edited and content may change prior to final publication. Citation information: DOI 10.1109/TON.2025.3646058
+11
+
+TABLE III SUMMARY OF EVALUATION METRICS UNDER DIFFERENT NUMBERS OF TESTS IN THE 7-DIMENSIONAL CSDC WITH THE NUMBER OF INTERMITTENT
+FAULT NODES RANGING FROM 7 TO 10.
+(a) 7 intermittent fault nodes
+
+No. of Test
+
+2
+
+4
+
+6
+
+8
+
+10
+
+12
+
+14
+
+16
+
+18
+
+20
+
+22
+
+Accuracy Recall FNR G-mean F1-score
+
+99.24% 3.71% 96.29% 19.27% 7.16%
+
+99.38% 21.71% 78.29% 46.59% 35.68%
+
+99.53% 40.42% 59.58% 63.58% 57.57%
+
+99.68% 59.42% 40.58% 77.08% 74.55%
+
+99.78% 72.57% 27.43% 85.18% 84.10%
+
+99.88% 85% 15%
+92.19% 91.89%
+
+99.91% 89.28% 10.72% 94.49% 94.33%
+
+99.95% 94.71% 5.29% 97.32% 97.28%
+
+99.96% 95.57% 4.43% 97.76% 97.73%
+
+99.992% 99% 1%
+99.49% 99.49%
+
+99.994% 99.5% 0.5% 99.74% 99.74%
+
+(b) 8 intermittent fault nodes
+
+No. of Test
+
+2
+
+4
+
+6
+
+8
+
+10
+
+12
+
+14
+
+16
+
+18
+
+20
+
+22
+
+Accuracy Recall FNR G-mean F1-score
+
+99.14% 4.25% 95.75% 20.61% 8.15%
+
+99.27% 19.25% 80.75% 43.87% 32.28%
+
+99.45% 38.5% 61.5% 62.04% 55.95%
+
+99.61% 56.75% 43.25% 75.33% 72.40%
+
+99.76% 73.125% 26.875% 85.51% 84.47%
+
+99.84% 82.5% 17.5% 90.82% 90.41%
+
+99.91% 90.25% 9.75%
+95% 94.87%
+
+99.93% 92.37% 7.63% 96.11% 96.03%
+
+99.96% 96.37% 3.63% 98.17% 98.15%
+
+99.97% 97.75% 2.25% 98.86% 98.86%
+
+99.991% 99% 1%
+99.33% 99.33%
+
+(c) 9 intermittent fault nodes
+
+No. of Test
+
+2
+
+4
+
+6
+
+8
+
+10
+
+12
+
+14
+
+16
+
+18
+
+20
+
+22
+
+Accuracy Recall FNR G-mean F1-score
+
+99.02% 3.33% 96.67% 18.25% 6.45%
+
+99.18% 18.66% 81.34% 43.20% 31.46%
+
+99.41% 41.66% 58.34% 64.54% 58.82%
+
+99.55% 55.66% 44.37% 74.61% 71.52%
+
+99.71% 72.11% 27.89% 84.91% 83.79%
+
+99.79% 79.88% 20.12% 89.38% 88.82%
+
+99.89% 89.66% 10.34% 94.69% 94.55%
+
+99.93% 94% 6%
+96.95% 96.90%
+
+99.96% 96.33% 3.67% 98.14% 98.13%
+
+99.97% 97.44% 2.56% 98.71% 98.70%
+
+99.98% 98.55% 1.45% 99.27% 99.27%
+
+(d) 10 intermittent fault nodes
+
+No. of Test
+
+2
+
+4
+
+6
+
+8
+
+10
+
+12
+
+14
+
+16
+
+18
+
+20
+
+22
+
+Accuracy Recall FNR G-mean F1-score
+
+98.92% 3.8% 96.2%
+19.49% 7.32%
+
+99.09% 18.6% 81.4% 43.12% 31.36%
+
+99.33% 40.2% 59.8% 63.40% 57.34%
+
+99.53% 58% 42%
+76.15% 73.41%
+
+99.71% 74.8% 25.2% 86.48% 85.58%
+
+99.82% 84.4% 15.6% 91.86% 91.54%
+
+99.88% 89.4% 10.6% 94.55% 94.40%
+
+99.92% 93.4% 6.6% 96.64% 96.58%
+
+99.94% 94.9% 5.1% 97.41% 97.38%
+
+99.97% 97.5% 2.5% 98.74% 98.73%
+
+99.98% 99% 1%
+99.49% 99.49%
+
+Accuracy
+
+1 0.98 0.96 0.94
+
+0.9944 0.9938 0.9927 0.9918 0.9909 0.99 0.9817 0.9638 0.9463 0.9288
+
+0.92
+
+0.9115
+
+0.90 6 7 8 9 10 11 20 40 60 80 100 Number of nodes with intermittent fault
+Fig. 11. Accuracy of the 7-dimensional CSDC for different nodes with intermittent fault under four tests in executing the algorithm PMIFDPMC.
+
+C. Performance Analysis for Real-World Data
+We evaluate the algorithm PMIFDPMC on a real-world IoT dataset WSN-DS which is from https://www.kaggle.com/datasets/bassamkasasbeh1/ wsnds?select=WSN-DS.csv. The dataset is described as follows.
+· WSN-DS: This dataset describes intrusion detection systems in wireless sensors. We select the first one thousand
+
+nodes and divide the nodes into two parts according to their attribute is ch values of 0 and 1. The part of the nodes with this attribute value of 0 is used to construct 50 randomly interconnected edges for each node inside, and 35 randomly interconnected edges are constructed for the part of the nodes with an attribute value of 1. Then a random edge is build to connect these two parts. We set a topology with 1000 nodes and 49411 edges. We use the GEPHI software to show the above WSN-DS in Fig. 12.
+We configure 10, 30, 50, 60, 80 and 100 intermittent fault nodes in WSN-DS, with the probability of nodes experiencing intermittent faults being set to q = 50%. Then, we implement the algorithm PMIFDPMC in WSN-DS and calculate various metrics under different test scenarios, demonstrating the high performance and efficiency of the algorithm PMIFDPMC.
+As shown in Fig. 13(a), Fig. 13(b), Fig. 13(c), Fig. 13(e), and Fig. 13(f), we can observe that as the number of test iterations in the algorithm PMIFDPMC increases, the accuracy of node diagnosis also increases, and eventually converges towards 100%. As the number of test iterations increases, the recall also gradually grows, indicating that an increasing
+
+Authorized licensed use limited to: Fuzhou University. Downloaded on January 06,2026 at 06:40:31 UTC from IEEE Xplore. Restrictions apply. © 2025 IEEE. All rights reserved, including rights for text and data mining and training of artificial intelligence and similar technologies. Personal use is permitted,
+but republication/redistribution requires IEEE permission. See https://www.ieee.org/publications/rights/index.html for more information.
+
+This article has been accepted for publication in IEEE Transactions on Networking. This is the author's version which has not been fully edited and content may change prior to final publication. Citation information: DOI 10.1109/TON.2025.3646058
+12
+
+TABLE IV SUMMARY OF EVALUATION METRICS UNDER DIFFERENT NUMBERS OF TESTS IN THE 7-DIMENSIONAL CSDC WITH THE NUMBER OF INTERMITTENT
+FAULT NODES RANGING FROM 40 TO 100.
+(a) 40 intermittent fault nodes
+
+Number of comparision
+
+4
+
+8
+
+12
+
+16
+
+20
+
+24
+
+28
+
+32
+
+Accuracy Recall FNR G-mean F1-score
+
+96.38% 19.08% 80.92% 43.67% 32.03%
+
+98.12% 57.93% 42.07% 76.10% 73.35%
+
+99.27% 83.83% 16.17% 91.55% 91.20%
+
+99.76% 94.78% 5.22% 97.35% 97.31%
+
+99.90% 97.80% 2.20% 98.89% 98.88%
+
+99.95% 98.98% 1.02% 99.48% 99.48%
+
+99.993% 99.85% 0.15% 99.92% 99.92%
+
+99.997% 99.95% 0.05% 99.97% 99.97%
+
+(b) 60 intermittent fault nodes
+
+Number of comparision
+
+4
+
+8
+
+12
+
+16
+
+20
+
+24
+
+28
+
+32
+
+Accuracy Recall FNR G-mean F1-score
+
+94.63% 19.92% 80.08% 44.62% 33.21%
+
+97.28% 59.50% 40.50% 77.13% 74.60%
+
+98.88% 83.38% 16.62% 91.31% 90.93%
+
+99.61% 94.18% 5.82% 97.04% 97.00%
+
+99.87% 98.08% 1.92% 99.03% 99.03%
+
+99.96% 99.46% 0.54% 99.73% 99.73%
+
+99.993% 99.90% 0.10% 99.94% 99.94%
+
+99.995% 99.93% 0.07% 99.96% 99.96%
+
+Number of comparision
+
+4
+
+(c) 80 intermittent fault nodes
+
+8
+
+12
+
+16
+
+20
+
+24
+
+28
+
+32
+
+Accuracy Recall FNR G-mean F1-score
+
+92.88% 20.35% 79.65% 45.11% 33.81%
+
+96.49% 60.76% 39.24% 77.95% 75.59%
+
+98.62% 84.58% 15.42% 91.96% 91.64%
+
+99.49% 94.33% 5.67% 97.12% 97.07%
+
+99.84% 98.21% 1.79% 99.10% 99.09%
+
+99.93% 99.26% 0.74% 99.63% 99.62%
+
+99.97% 99.74% 0.26% 99.86% 99.86%
+
+99.99% 99.95% 0.05% 99.93% 99.93%
+
+Number of comparision
+
+4
+
+(d) 100 intermittent fault nodes
+
+8
+
+12
+
+16
+
+20
+
+24
+
+28
+
+32
+
+Accuracy Recall FNR G-mean F1-score
+
+91.15% 20.73% 79.27% 45.53% 34.34%
+
+95.61% 60.71% 39.29% 77.91% 75.55%
+
+98.34% 85.14% 14.86% 92.27% 91.97%
+
+99.38% 94.48% 5.52% 97.20% 97.16%
+
+99.78% 98.05% 1.95% 99.02% 99.02%
+
+99.94% 99.48% 0.52% 99.73% 99.73%
+
+99.96% 99.73% 0.27% 99.86% 99.86%
+
+99.98% 99.90% 0.10% 99.94% 99.94%
+
+When the number of test iterations is 32, the FNR for different numbers of intermittent fault nodes is also less than 1%. Therefore, with an increase in the number of test iterations in the algorithm PMIFDPMC, the performance and efficiency of the algorithm PMIFDPMC also improve.
+In Fig. 14, we depict the accuracy when the algorithm PMIFDPMC is executed with a testing frequency of four times. Clearly, as the number of intermittent fault nodes increases in WSN-DS , the accuracy gradually diminishes.
+
+Fig. 12. The illustration of WSN-DS with 1000 nodes and 49411 edges.
+number of intermittent fault nodes are correctly diagnosed. At the same time, the value of FNR steadily decreases, thereby reducing the number of intermittent fault nodes that are misdiagnosed as fault-free nodes. In addition, both Gmean and F1-score increase with an increase in the number of test iterations in the algorithm PMIFDPMC, eventually reaching 100%. When the number of test iterations is 24, the Accuracy, Recall, G-mean, and F1-score all reach 97%.
+
+VI. CONCLUSION
+In this paper, we determined that the intermittent fault diagnosability tPI MC (Cn) is n - 1 for n-dimensional data center network CSDC under the PMC model, and presented a novel probabilistic multiple intermittent fault diagnosis algorithm PMIFDPMC to identify server nodes experiencing intermittent faults within CSDC. Furthermore, we conducted experiments using the algorithm PMIFDPMC on both a 7dimensional CSDC and a real-world dataset of the Internet of Things. We evaluated the performance and efficacy of the algorithm PMIFDPMC using assessment metrics including Accuracy, Recall, FNR, G-mean, and F1-score. The experimental outcomes demonstrated that with an increase in
+
+Authorized licensed use limited to: Fuzhou University. Downloaded on January 06,2026 at 06:40:31 UTC from IEEE Xplore. Restrictions apply. © 2025 IEEE. All rights reserved, including rights for text and data mining and training of artificial intelligence and similar technologies. Personal use is permitted,
+but republication/redistribution requires IEEE permission. See https://www.ieee.org/publications/rights/index.html for more information.
+
+This article has been accepted for publication in IEEE Transactions on Networking. This is the author's version which has not been fully edited and content may change prior to final publication. Citation information: DOI 10.1109/TON.2025.3646058
+13
+
+Value of metrics
+
+1
+
+0.8
+
+Accuracy
+
+0.6
+
+Recall
+
+FNR
+
+0.4
+
+F1
+
+0.2
+
+G-mean
+
+0 0 5 10 15 20 25 30 Number of tests
+
+(a) 10 intermittent fault nodes
+
+Value of metrics
+
+1
+
+0.8
+
+Accuracy
+
+0.6
+
+Recall
+
+FNR
+
+0.4
+
+F1
+
+0.2
+
+G-mean
+
+0 0 5 10 15 20 25 30 Number of tests
+
+(b) 30 intermittent fault nodes
+
+Value of metrics
+
+1
+
+0.8
+
+Accuracy
+
+0.6
+
+Recall
+
+FNR
+
+0.4
+
+F1
+
+0.2
+
+G-mean
+
+0 0 5 10 15 20 25 30 Number of tests
+
+(c) 50 intermittent fault nodes
+
+1
+
+1
+
+1
+
+Value of metrics
+
+Value of metrics
+
+Value of metrics
+
+0.8
+
+Accuracy
+
+0.8
+
+Accuracy
+
+0.8
+
+Accuracy
+
+0.6
+
+Recall FNR
+
+0.6
+
+Recall
+
+0.6
+
+FNR
+
+Recall FNR
+
+0.4
+
+F1
+
+0.4
+
+F1
+
+0.4
+
+F1
+
+0.2
+
+G-mean 0.2
+
+G-mean
+
+0.2
+
+G-mean
+
+0 0 5 10 15 20 25 30 Number of tests
+
+0 0 5 10 15 20 25 30 Number of tests
+
+0 0 5 10 15 20 25 30 Number of tests
+
+(d) 60 intermittent fault nodes
+
+(e) 80 intermittent fault nodes
+
+(f) 100 intermittent fault nodes
+
+Fig. 13. Accuracy, Recall, FNR, G-mean, and F1-score under different numbers of tests of the algorithm PMIFDPMC executed in WSN-DS with the number
+
+of intermittent faults ranging from 10 to 100.
+
+Accuracy
+
+1 0.98 0.96 0.94 0.92 0.9
+
+0.99 0.98 0.9701 0.96 0.9501 0.9401
+0.9202
+0.9001
+10 20 30 40 50 60 80 100 Number of nodes with intermittent fault
+
+Fig. 14. Accuracy of WSN-DS for different numbers of nodes with intermittent fault under four test iterations in executing the algorithm PMIFDPMC.
+
+the number of testing iterations, the algorithm PMIFDPMC effectively identified a greater number of intermittent fault nodes. This observation underscored the robust performance and effectiveness of the algorithm PMIFDPMC on real-world datasets of the Internet of Things. In the future, we will seek more efficient algorithms from the perspective of artificial intelligence and machine learning to diagnose intermittent fault nodes in different data center networks under different system-level models.
+ACKNOWLEDGMENT
+The authors declare that there is no conflict of interest regarding the publication of this paper. This work was supported by the Natural Science Foundation of Fujian Province (No. 2024J09032, No. 2025J01379), the Joint Funds for the Innovation of Science and Technology of Fujian Province (No. 2024Y9491).
+REFERENCES
+[1] N.-W. Chang and S.-Y. Hsieh, "Conditional diagnosability of (n, k)-star graphs under the PMC model", IEEE Transactions on Dependable and Secure Computing, vol. 15, pp. 207­216, 2018.
+[2] Y. Cheng and X. Jia, "NAMP: Network-aware multipathing in softwaredefined data center networks", IEEE/ACM Transactions on Networking, vol. 28, no. 2, pp. 846­859, 2020.
+
+[3] E. Cheng, K. Qiu, and Z. Shen, "On the g-extra diagnosability of enhanced hypercubes", Theoretical Computer Science, vol. 921, pp. 6­19, 2022.
+[4] Z. Chkirbene, R. Hadjidj, S. Foufou, and R. Hamila, "LaScaDa: A novel scalable topology for data center network", IEEE/ACM Transactions on Networking, vol. 28, no. 5, pp. 2051­2064, OCTOBER 2020.
+[5] W. Fan, J. He, Z. Han, P. Li, and R. Wang, "Intelligent resource scheduling based on locality principle in data center networks," IEEE Communications Magazine, vol. 58, no. 10 pp. 94­100, 2020.
+[6] W. Fan, F. Xiao, X. Chen, L. Cui, and S. Yu, "Efficient virtual network embedding of cloud-based data center networks into optical networks", IEEE Transactions on Parallel and Distributed Systems, vol. 32, no. 11, pp. 2793­2808, 2021.
+[7] W. Fan, F. Xiao, M. Lv, L. Han, J. Wang, and X. He, "Node essentiality assessment and distributed collaborative virtual network embedding in datacenters", IEEE Transactions on Parallel and Distributed Systems, vol. 34, no. 4, pp. 1265­1280, 2023.
+[8] H. Fang, J. Wu, and L. Chen, "Intermittent fault diagnosis of product network based on PMC model", Computer Journal, DOI: 10.1093/comjnl/bxae043, 2024.
+[9] Z. Li, Z. Guo, and Y. Yang, "BCCC: An expandable network for data centers," IEEE/ACM Transactions on Networking, vol. 24, no. 6, pp. 3740--3755, 2016.
+[10] X.-Y. Li , W. Lin, J.-M. Chang, and X. Jia, "Transmission failure analysis of multi-protection routing in data center networks with heterogeneous edge-core servers", IEEE/ACM Transactions on Networking, vol. 30, no. 4, pp. 1689­1702, 2022.
+[11] X.-Y. Li, W. Lin, X. Liu, C.-K. Lin, K.-J. Pai, and J.-M. Chang, "Completely independent spanning trees on BCCC data center networks with an application to fault-tolerant routing", IEEE Transactions on Parallel and Distributed Systems, vol. 33, no. 8, pp. 1939­1952, 2022.
+[12] X.-Y. Li, X. Jia, J. Fan, and C.-K. Lin, "Reliability analysis of data center networks based on precise and imprecise diagnosis strategies", Theoretical Computer Science, vol. 809, pp. 189--203, 2020.
+[13] J.-R. Liang, H. Feng, and X. Du, "Intermittent fault diagnosability of interconnection networks", Journal of Computer Science and Technology, vol. 32, pp. 1279­1287, 2017.
+[14] J.-R. Liang, N. Zhou, and L. Yun, "t/k-fault diagnosis algorithm of ndimensional hypercube network based on the MM* model", Journal of Systems Engineering and Electronics, vol. 29, no. 1, pp. 216­222, 2018.
+[15] C.-K. Lin, T.-L. Kung, and J. J. Tan, "An algorithmic approach to conditional-fault local diagnosis of regular multiprocessor interconnected systems under the PMC model", IEEE Transactions on Computers, vol. 62, no. 3, pp. 439­451, 2013.
+[16] W. Lin, X.-Y. Li, J.-M. Chang, and X. Jia, "Constructing multiple CISTs on BCube-based data center networks in the occurrence of switch failures", IEEE Transactions on Computers, vol. 72, no. 7, pp. 1971­ 1984, 2023.
+
+Authorized licensed use limited to: Fuzhou University. Downloaded on January 06,2026 at 06:40:31 UTC from IEEE Xplore. Restrictions apply. © 2025 IEEE. All rights reserved, including rights for text and data mining and training of artificial intelligence and similar technologies. Personal use is permitted,
+but republication/redistribution requires IEEE permission. See https://www.ieee.org/publications/rights/index.html for more information.
+
+This article has been accepted for publication in IEEE Transactions on Networking. This is the author's version which has not been fully edited and content may change prior to final publication. Citation information: DOI 10.1109/TON.2025.3646058
+14
+
+[17] L. Lin, S. Zhou, and S.-Y. Hsieh, "Neural network enabled intermittent fault diagnosis under comparison model", IEEE Transactions on Reliability, vol. 72, no. 3, pp. 1206­1219, 2022.
+[18] L. Lin, K. Guan, Y. Huang, S.-Y. Hsieh, and G. Chen, "Local fault diagnosis analysis based on block pattern of regular diagnosable networks", IEEE/ACM Transactions on Networking, DOI: 10.1109/TNET.2024.3507152, 2024.
+[19] X. Liu, J. Fan, B. Cheng, Y. Wang, B. Yin, and X. Jia, "A family of general architectures toward interconnection networks and data center networks", IEEE/ACM Transactions on Networking, vol. 32, no. 5, pp. 4099­4113, OCTOBER 2024.
+[20] M. Lv, J. Fan, W. Fan, and X. Jia, "A high-performantal and servercentric based data center network", IEEE Transactions on Network Science and Engineering, vol. 10, no. 2, pp. 592­605, 2023.
+[21] M. Lv, J. Fan, W. Fan, and X. Jia, "Fault diagnosis based on subsystem structures of data center network BCube", IEEE Transactions on Reliability, vol. 71, no. 2, pp. 963--972, 2022.
+[22] M. Lv, J. Fan, J. Zhou, B. Cheng and X. Jia, "The extra connectivity and extra diagnosability of regular interconnection networks", Theoretical Computer Science, vol. 809, pp. 88­102, 2020.
+[23] F. P. Preparata, G. Metze and R. T. Chien, "On the connection assignment problem of diagnosable systems", IEEE Transactions on Electronic Computers, vol. EC-16, no. 6, pp. 848­854, 1967.
+[24] K. Zhang, B. Gou, W. Xiong, and X. Feng, "An online diagnosis method for sensor intermittent fault based on data-driven model", IEEE Transactions on Power Electronics, vol. 38, no. 3, pp. 2861--2865, 2022.
+[25] Y. Niu, L. Sheng, M. Gao, and D. Zhou, "Distributed intermittent fault detection for linear stochastic systems over sensor network", IEEE Transactions on Cybernetics, vol. 52, no. 9, pp. 9208--9218, 2021.
+[26] X. Wang, J, Fan, C.-K. Lin, J.-Y. Zhou, and Z. Liu, "BCDC: A highperformance, server-centric data center network", Journal of Computer Science and Technology, vol. 33, pp. 400­416, 2018.
+[27] G. Wang, Y. Zhang, J. Yu, M. Ma, C. Hu, J. Fan , and Li Zhang, "HSDCell: A highly scalable DCell-based server-centric topology for data center networks", IEEE/ACM Transactions on Networking, vol. 32, no. 5, pp. 3808­3823, OCTOBER 2024.
+[28] X. Wang, Y. You, X. Li, X. Liu, and Y. Yang, "An efficient adaptive fault diagnosis algorithm for highly scalable data center networks", in International Symposium on Security and Privacy in Social Networks and Big Data. Springer, 2021, pp. 42--57.
+[29] H. Zhang, S. Zhou, E. Cheng, and S.-Y. Hsieh, "Characterization of cyclic diagnosability of regular diagnosable networks", IEEE Transactions on Reliability, vol. 73, no. 1, pp. 270­278, 2024.
+[30] Z. Zhang, Y. Deng, G. Min, J. Xie, L. T. Yang, and Y. Zhou, "HSDC: A highly scalable data center network architecture for greater incremental scalability", IEEE Transactions on Parallel and Distributed Systems, vol. 30, no. 5, pp. 1105­1119, 2018.
+[31] H. Zhang, S. Zhou, X. Liu, and Z. Yu, "Extra (component) connectivity and diagnosability of bubble sort networks", Theoretical Computer Science, vol. 940(Part), pp. 180­189, 2023.
+[32] W. Zheng, S. Zhou, E. Cheng, and Q. Zhang, "Non-inclusive gextra diagnosability of interconnection networks under PMC model", Theoretical Computer Science, vol. 1022, Article no. 114887, 2024.
+[33] X. Sun, S. Zhou, M. Lv, J. Liu, G. Lian, and I. Stewart, "Intermittent fault diagnosability of some general regular networks", The Computer Journal, vol. 63, no. 1, pp. 16­24, 2020.
+[34] J. Song, L. Lin, Y. Huang, and S.-Y. Hsieh, "Intermittent fault diagnosis of split-star networks and its applications", IEEE Transactions on Parallel and Distributed Systems, vol. 34, no. 4, pp. 1253­1264, 2023.
+[35] N.-W. Chang and S.-Y. Hsieh, "Conditional diagnosability of alternating group networks under the PMC model", IEEE/ACM Transactions on Networking, vol. 28, no. 5, pp. 1968­1980, 2020.
+[36] Q. Zhu, L. Li, S. Liu, and X. Zhang, "Hybrid fault diagnosis capability analysis of hypercubes under the PMC model and MM* model", Theoretical Computer Science, vol. 758, pp. 1­8, 2019.
+[37] R. P. Ziwich and E. P. Duarte, "A nearly optimal comparison based diagnosis algorithm for systems of arbitrary topology", IEEE Transactions on Parallel and Distributed Systems, vol. 27, no. 11, pp. 3131­3143, 2016.
+[38] Q. Zhu, K. Thulasiraman, K. Naik, S. Radhakrishnan, and M. Xu, "Symmetric PMC model of diagnosis, b-matchings in graphs and fault identification in t-diagnosable systems", Theoretical Computer Science, vol. 891, pp. 35­49, 2021.
+[39] H. Zhuang, X.-Y. Li, C.-K. Lin, X. Liu, and X. Jia, "Novel reliability indicators from the perspective of data center networks", IEEE Transactions on Reliability, DOI: 10.1109/TR.2024.3393133, 2024.
+
+Limei Lin (Senior Member, IEEE) received the Ph.D. degree in applied mathematics from Fujian Normal University, Fuzhou, China, in 2016. She is a professor with the Fujian Normal University, and associate editors of two SCI indexed Journals. Her research focuses on the network security, fault tolerant computing and machine learning, and she has published more than 70 papers in IJCAI, IEEE TMC/TDSC/TPDS/TC/TON. She has served on program committee of several international conferences in cyberspace security.
+Yanze Huang Yanze Huang received the Ph.D. degree in mathematics from the Hong Kong University of Science and Technology, Hong Kong, in 2015. He is currently an Associate Professor with the School of Computer Science and Mathematics, Fujian University of Technology, Fuzhou, China. He has published more than 30 papers in the IEEE TC, IEEE TPDS, IEEE TR. His current research interests include fault diagnosis, network reliability and machine learning.
+Xiaoding Wang, Professor at Fujian Normal University and a Global Top 2% Scientist (2024-2025), specializes in data security and intelligent decisionmaking. He holds key roles in academic organizations (CCF, CIPS) and journals (Computer Engineering), while organizing international conferences like ICCNC 2025. With over 100 publications (40+ in CAS Q1/CCF A journals, e.g., IEEE/ACM Trans.) and 20 patents.
+Dajin Wang received his PhD degree at Stevens Institute of Technology in 1990. He is a professor with the Montclair State University. His research focuses on interconnection networks, fault-tolerant computing, and parallel processing, and he has published more than 100 papers.
+
+rithmic graph theory.
+
+Sun-Yuan Hsieh (Fellow, IEEE) received the Ph.D. degree in computer science from National Taiwan University, Taipei, Taiwan, in June 1998. He is currently a chair professor with the National Cheng Kung University. His awards include the 2020 ACM Distinguished scientist, 2019 Kwoh Ting Li Honorable Scholar Award. He is Fellow of the IEEE, the BCS, and the IET. Dr. Hsieh is an experienced editor-in-chief or editor with editorial services to a number of journals. His research areas encompass fault-tolerant computing, bioinformatics, and algo-
+
+Jie Wu (Fellow, IEEE) received the Ph.D. degree from Florida Atlantic University in 1989. He is currently a Laura H. Carnell Professor at Temple University and serves as the Director of the Center for Networked Computing. His research spans mobile computing, distributed algorithms, applied machine learning, and cloud computing. He has extensively published in journals, conferences, and books. He serves on the editorial boards of several prestigious journals. He has held key roles in numerous conferences, serving as General Chair or Program Chair for events. He is a former IEEE Computer Society Distinguished Visitor, ACM Distinguished Speaker, and chair of the IEEE TCDP. A fellow of both IEEE and AAAS, he received the 2011 CCF Overseas Outstanding Achievement Award and is a Member of the Academia Europaea. He is currently on leave, working as a scientist in cloud computing at China Telecom.
+
+Authorized licensed use limited to: Fuzhou University. Downloaded on January 06,2026 at 06:40:31 UTC from IEEE Xplore. Restrictions apply. © 2025 IEEE. All rights reserved, including rights for text and data mining and training of artificial intelligence and similar technologies. Personal use is permitted,
+but republication/redistribution requires IEEE permission. See https://www.ieee.org/publications/rights/index.html for more information.
+
+
