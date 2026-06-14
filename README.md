@@ -1,6 +1,6 @@
-# CSDC 数据中心网络间歇性故障诊断
+# BDCN 数据中心网络间歇性故障诊断
 
-复现论文 **"Intermittent Fault Diagnosis of Data Center Network CSDC Under Probabilistic Fault Model"** (Lin et al., IEEE TON 2025) 中提出的 PMIFDPMC 算法及实验框架。
+复现 **"基于比较和概率故障模型下的BDCN网络间歇性故障诊断算法"** (Li et al.)，实现 PMC 和 MM* 比较模型下的间歇性故障诊断算法及实验框架。
 
 - [项目简介](#项目简介)
 - [核心技术栈](#核心技术栈)
@@ -10,7 +10,10 @@
 
 ## 项目简介
 
-该项目实现了 PMC（Preparata/Metze/Chien）诊断模型下 CSDC 数据中心的间歇性故障诊断算法，支持蒙特卡洛仿真与多项评估指标，用于验证算法在不同故障规模下的诊断性能。
+该项目实现了 BDCN 数据中心网络（CSDC / BCube / RRect）在 PMC 和 MM* 两种诊断模型下的间歇性故障诊断算法，支持蒙特卡洛仿真与多项评估指标，用于验证算法在不同故障规模下的诊断性能。
+
+- **PMC 模型**: 实现 PMIFDPMC 算法（GWMTN + OBmWS）
+- **MM\* 比较模型**: 实现 PMIFDMM\* 算法（GWMCN + OBmWSWMCN）
 
 ## 核心技术栈
 
@@ -50,28 +53,25 @@ pip install networkx pandas
 python csdc/main.py
 ```
 
-### 4. 运行测试
-
-```bash
-python -m pytest tests/
-```
-
 ## 项目目录结构
 
 ```
 network-fault-diagnosis/
-├── csdc/                     # 核心包
-│   ├── __init__.py           # 包入口
-│   ├── topology.py           # CSDC 网络拓扑 C_n（2n-正则图，N = n×2^n）
-│   ├── pmc_model.py          # PMC 间歇性故障测试模型
-│   ├── algorithms.py         # PMIFDPMC 诊断算法（GWMTN → OBmWS）
-│   ├── evaluation.py         # 评估指标（Accuracy / Recall / FNR / G-mean / F1）
-│   ├── experiments.py        # 实验运行器（场景 A/B，多进程并行）
-│   ├── main.py               # 主入口
-│   └── *.pdf / *.txt         # 参考论文与文档
-├── tests/                    # 单元测试
-│   └── test_topology.py
-├── result/                   # 实验结果输出（CSV + 汇总报告）
+├── csdc/                        # 核心包
+│   ├── __init__.py              # 包入口
+│   ├── topology.py              # 网络拓扑 (CSDC / BCube / RRect)
+│   ├── diagnosis_model.py       # 诊断模型 (PMC 间歇性 + MM* 比较)
+│   ├── algorithms.py            # 诊断算法 (PMC: GWMTN/OBmWS/PMIFDPMC, MM*: GWMCN/OBmWSWMCN/PMIFDMM*)
+│   ├── evaluation.py            # 评估指标 (Accuracy / Recall / FNR / G-mean / F1)
+│   ├── experiments.py           # 实验运行器 (PMC + MM* 场景 A/B，多进程并行)
+│   ├── main.py                  # 主入口 (BCube MM* 实验)
+│   ├── bdcn.txt                 # BDCN 网络参考数据
+│   ├── bcube_rrect.txt          # BCube/RRect 参考数据
+│   └── *.pdf                    # 参考论文
+├── result/                      # 实验结果输出 (CSV + 汇总报告)
+│   ├── scenario_a_table_II.csv
+│   ├── scenario_b_table_III.csv
+│   └── summary.txt
 └── .gitignore
 ```
 
@@ -79,7 +79,8 @@ network-fault-diagnosis/
 
 | 参数 | 默认值 | 说明 |
 |------|--------|------|
-| n | 7 | CSDC 维度 |
+| n | 4 | BCube 交换机端口数 |
+| k | 4 | BCube 维度 (节点数 = n^(k+1)) |
 | q | 0.5 | 间歇性故障概率 |
 | runs | 100 | 蒙特卡洛仿真次数（论文原始为 100,000） |
 | n_jobs | CPU 核心数 | 并行进程数 |
