@@ -1,44 +1,22 @@
 """
 核心诊断算法模块。
 
-PMC 模型算法:
-  - GWMTN: 生成加权多重测试网络
-  - OBmWS: 获取双向 m-权重子图连通分支
-  - PMIFDPMC: 概率性多重间歇故障诊断
-
-MM* 模型算法:
-  - GWMCN: 生成加权多重比较网络
-  - OBmWSWMCN: 获取双向 m-加权子图（基于三角形全 m 验证）
-  - PMIFDMM*: 概率性多重间歇故障诊断（MM* 模型）
+实现论文中的三个算法:
+  - Algorithm 2 (GWMTN): 生成加权多重测试网络
+  - Algorithm 3 (OBmWS): 获取双向 m-权重子图连通分支
+  - Algorithm 1 (PMIFDPMC): 概率性多重间歇故障诊断
 """
 
-from collections import deque
+from abc import ABC, abstractmethod
 from typing import Dict, List, Set, Tuple
 
 from .topology import ABCNetwork
-from .diagnosis_model import ABCTestModel, ABCComparisonModel
+from .pmc_model import ABCTestModel
 
 
-def _diagnose_from_components(components, network):
-    """从连通分量列表执行最大分量诊断逻辑，返回 (fault_free, faulty)。"""
-    if not components:
-        return set(network.nodes()), set()
-
-    max_size = max(len(c) for c in components)
-    largest = [c for c in components if len(c) == max_size]
-    sub_la: Set = set(largest[0])
-
-    fault_free: Set = set(sub_la)
-    faulty: Set = set()
-    for node in sub_la:
-        for neighbor in network.neighbors(node):
-            if neighbor not in sub_la:
-                faulty.add(neighbor)
-
-    all_nodes = set(network.nodes())
-    remaining = all_nodes - fault_free - faulty
-    fault_free.update(remaining)
-    return fault_free, faulty
+def _node_id(node) -> int:
+    """将节点 (bits, type) 映射为整数 ID，用于高效索引。"""
+    return node[0] * 256 + node[1]
 
 
 class GWMTN:
@@ -113,11 +91,11 @@ class OBmWS:
     def _bfs_component(self, start, visited: Set) -> Set:
         """从 start 出发，沿双向 m-权重边 BFS 收集连通分支。"""
         comp = {start}
-        queue = deque([start])
+        queue = [start]
         visited.add(start)
 
         while queue:
-            current = queue.popleft()
+            current = queue.pop(0)
             for neighbor in self.network.neighbors(current):
                 if neighbor in visited:
                     continue
@@ -155,145 +133,36 @@ class PMIFDPMC:
         """
         执行诊断，返回 (fault_free_nodes, faulty_nodes)。
         """
+        # Step 2: GWMTN
         gwmnt = GWMTN(self.network, self.test_model, self.m)
         wmtn = gwmnt.run()
 
+        # Step 3: OBmWS
         obmws = OBmWS(wmtn, self.network, self.m)
         components = obmws.run()
 
-        return _diagnose_from_components(components, self.network)
+        if not components:
+            # 没有双向 m-权重连通分支：所有节点判为无故障
+            return set(self.network.nodes()), set()
 
+        # Step 4: 找出节点数最大的连通分支 (只取一个，不合并)
+        max_size = max(len(c) for c in components)
+        largest_components = [c for c in components if len(c) == max_size]
+        sub_la: Set = set(largest_components[0])
 
-# ============================================================
-# MM* 比较模型算法
-# ============================================================
+        # Step 5: 最大分支节点 → fault-free
+        fault_free: Set = set(sub_la)
 
+        # Step 6: 最大分支的邻居 → faulty
+        faulty: Set = set()
+        for node in sub_la:
+            for neighbor in self.network.neighbors(node):
+                if neighbor not in sub_la:
+                    faulty.add(neighbor)
 
-class GWMCN:
-    """
-    Algorithm 1: Generating Weighted Multiple Comparison Network (GWMCN).
+        # Step 7: 其余节点 → fault-free
+        all_nodes = set(self.network.nodes())
+        remaining = all_nodes - fault_free - faulty
+        fault_free.update(remaining)
 
-    在 m 轮比较中，对每次比较 (u, v, w) 累加结果:
-      - 比较结果 = 0 → 权重 +1
-      - 比较结果 = 1 → 权重 -1
-
-    初始权重为 0。返回 {(u, v, w): weight} (v < w)。
-    """
-
-    def __init__(self, network: ABCNetwork, comparison_model: ABCComparisonModel, m: int):
-        self.network = network
-        self.comparison_model = comparison_model
-        self.m = m
-
-    def run(self) -> Dict[Tuple, int]:
-        weights: Dict[Tuple, int] = {}
-
-        for _ in range(self.m):
-            syndrome = self.comparison_model.run_one_round()
-            for key, result in syndrome.items():
-                if key not in weights:
-                    weights[key] = 0
-                if result == 0:
-                    weights[key] += 1
-                else:
-                    weights[key] -= 1
-
-        return weights
-
-
-class OBmWSWMCN:
-    """
-    Algorithm 2: Obtaining Bidirectional m-Weighted Subgraph (OBmWSWMCN).
-
-    寻找所有满足"三角形全 m"条件的可信子图:
-      - 对于三角形 (u, v, w)，三次比较的权重必须全部 == m:
-        C[(u, v, w)] == m, C[(v, u, w)] == m, C[(w, u, v)] == m
-      - 将满足条件的三角形节点通过 Union-Find 合并为连通分量
-    """
-
-    def __init__(self, weights: Dict[Tuple, int], network: ABCNetwork, m: int):
-        self.weights = weights
-        self.network = network
-        self.m = m
-
-    def run(self) -> List[Set]:
-        m = self.m
-        w = self.weights
-
-        # Union-Find 初始化
-        parent = {node: node for node in self.network.nodes()}
-
-        def find(x):
-            while parent[x] != x:
-                parent[x] = parent[parent[x]]
-                x = parent[x]
-            return x
-
-        def union(x, y):
-            rx, ry = find(x), find(y)
-            if rx != ry:
-                parent[rx] = ry
-
-        # 遍历所有三角形，检查 3 个比较权重是否都 == m
-        for u in self.network.nodes():
-            neighbors = list(self.network.neighbors(u))
-            deg = len(neighbors)
-            for i in range(deg):
-                v = neighbors[i]
-                v_neighbors = set(self.network.neighbors(v))
-                for j in range(i + 1, deg):
-                    w_ = neighbors[j]
-                    if w_ not in v_neighbors:
-                        continue
-
-                    # 三次比较的规范化 key (comparator, min, max)
-                    key_uvw_ = (u, v, w_) if v < w_ else (u, w_, v)
-                    key_vuw_ = (v, u, w_) if u < w_ else (v, w_, u)
-                    key_w_uv = (w_, u, v) if u < v else (w_, v, u)
-
-                    if (
-                        w.get(key_uvw_, -999) == m
-                        and w.get(key_vuw_, -999) == m
-                        and w.get(key_w_uv, -999) == m
-                    ):
-                        union(u, v)
-                        union(u, w_)
-                        union(v, w_)
-
-        # 收集连通分量
-        comp_map: Dict = {}
-        for node in self.network.nodes():
-            root = find(node)
-            if root not in comp_map:
-                comp_map[root] = set()
-            comp_map[root].add(node)
-
-        return list(comp_map.values())
-
-
-class PMIFDMM_Star:
-    """
-    Algorithm 3: Probabilistic Multiple Intermittent Fault Diagnosis
-                 under the MM* model (PMIFDMM*).
-
-    步骤:
-      1. 通过 GWMCN 生成加权多重比较网络
-      2. 通过 OBmWSWMCN 获取可信连通分量
-      3. 节点数最大的分量 → 判定为无故障 (fault-free)
-      4. 最大分量的邻居节点 → 判定为故障 (faulty)
-      5. 其余节点 → 判定为无故障
-    """
-
-    def __init__(self, network: ABCNetwork, comparison_model: ABCComparisonModel, m: int):
-        self.network = network
-        self.comparison_model = comparison_model
-        self.m = m
-
-    def run(self) -> Tuple[Set, Set]:
-        gwmcn = GWMCN(self.network, self.comparison_model, self.m)
-        weights = gwmcn.run()
-
-        obmws = OBmWSWMCN(weights, self.network, self.m)
-        components = obmws.run()
-
-        return _diagnose_from_components(components, self.network)
+        return fault_free, faulty

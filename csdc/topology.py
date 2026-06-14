@@ -12,7 +12,6 @@
 """
 
 from abc import ABC, abstractmethod
-from itertools import product
 from typing import List, Tuple
 
 import networkx as nx
@@ -22,32 +21,30 @@ class ABCNetwork(ABC):
     """网络拓扑抽象基类，支持后续扩展其他拓扑。"""
 
     @abstractmethod
-    def _build(self):
-        """子类实现拓扑构建逻辑，将节点和边写入 self._graph。"""
-
     def nodes(self) -> List:
-        return list(self._graph.nodes())
+        """返回所有节点列表。"""
 
+    @abstractmethod
     def edges(self) -> List[Tuple]:
-        return list(self._graph.edges())
+        """返回所有边列表。"""
 
+    @abstractmethod
     def neighbors(self, node) -> List:
-        return list(self._graph.neighbors(node))
+        """返回 node 的所有邻居节点。"""
 
+    @abstractmethod
     def degree(self, node) -> int:
-        return self._graph.degree(node)
+        """返回 node 的度数。"""
 
     @property
+    @abstractmethod
     def num_nodes(self) -> int:
-        return self._graph.number_of_nodes()
+        """节点总数。"""
 
     @property
+    @abstractmethod
     def num_edges(self) -> int:
-        return self._graph.number_of_edges()
-
-    @property
-    def graph(self) -> nx.Graph:
-        return self._graph
+        """边总数。"""
 
 
 class CSDC_Network(ABCNetwork):
@@ -176,169 +173,29 @@ class CSDC_Network(ABCNetwork):
 
         return y
 
+    # ---- 公共接口 ----
 
+    def nodes(self) -> List:
+        return list(self._graph.nodes())
 
-# ============================================================
-# BCube 与 RRect 网络拓扑（BDCN 统一框架下的两种变体）
-# ============================================================
+    def edges(self) -> List[Tuple]:
+        return list(self._graph.edges())
 
+    def neighbors(self, node) -> List:
+        return list(self._graph.neighbors(node))
 
-class BCube_Network(ABCNetwork):
-    """
-    BCube 数据中心逻辑拓扑 BC_{n,k}。
+    def degree(self, node) -> int:
+        return self._graph.degree(node)
 
-    节点地址: (a_k, a_{k-1}, ..., a_0)，每位 a_i ∈ [0, n-1]。
-    连边规则: 两个节点相邻当且仅当它们的地址元组中有且仅有一位不同。
-    度数: (k+1)(n-1)，即正则图。
-    节点数: n^{k+1}。
-    """
+    @property
+    def num_nodes(self) -> int:
+        return self._graph.number_of_nodes()
 
-    def __init__(self, n: int, k: int):
-        if n < 2:
-            raise ValueError("n 必须 >= 2")
-        if k < 0:
-            raise ValueError("k 必须 >= 0")
-        self.n = n
-        self.k = k
-        self._graph = nx.Graph()
-        self._build()
+    @property
+    def num_edges(self) -> int:
+        return self._graph.number_of_edges()
 
-    def _build(self):
-        self._add_nodes()
-        self._add_edges()
-
-    def _add_nodes(self):
-        for addr in product(range(self.n), repeat=self.k + 1):
-            self._graph.add_node(addr)
-
-    def _add_edges(self):
-        n = self.n
-        for node in list(self._graph.nodes()):
-            addr = list(node)
-            for pos in range(self.k + 1):
-                orig = addr[pos]
-                for new_val in range(n):
-                    if new_val == orig:
-                        continue
-                    addr[pos] = new_val
-                    neighbor = tuple(addr)
-                    if node < neighbor:
-                        self._graph.add_edge(node, neighbor)
-                addr[pos] = orig
-
-
-
-class RRect_Network(ABCNetwork):
-    """
-    RRect 数据中心逻辑拓扑 RRect_{n,m,k}（BDCN 框架中 ω=nm 的特例）。
-
-    节点地址: (a_k, ..., a_1, a_0)，a_0 ∈ [0, nm-1]，其余 a_i ∈ [0, n-1]。
-    令 a_0 = q·n + r，其中 q ∈ [0, m-1], r ∈ [0, n-1]。
-    连边规则:
-      - Level-0: 同交换机（同 a_k...a_1）下 a_0 不同的节点间全连接 (K_{nm})
-      - Level-i (1≤i≤k): 改变 a_i 且允许任意 q，保持 r 不变
-    度数: km(n-1) + mn - 1，即正则图。
-    节点数: n^k · nm。
-    """
-
-    def __init__(self, n: int, m: int, k: int):
-        if n < 2:
-            raise ValueError("n 必须 >= 2")
-        if m < 1:
-            raise ValueError("m 必须 >= 1")
-        if k < 1:
-            raise ValueError("k 必须 >= 1")
-        self.n = n
-        self.m = m
-        self.k = k
-        self._graph = nx.Graph()
-        self._build()
-
-    def _build(self):
-        self._add_nodes()
-        self._add_edges()
-
-    def _add_nodes(self):
-        nm = self.n * self.m
-        for a_0 in range(nm):
-            for tail in product(range(self.n), repeat=self.k):
-                self._graph.add_node((a_0,) + tail)
-
-    def _add_edges(self):
-        n, m, k = self.n, self.m, self.k
-        nm = n * m
-
-        for node in list(self._graph.nodes()):
-            a_0 = node[0]
-            r = a_0 % n
-
-            # Level-0: K_{nm} clique (同 a_k...a_1, 不同 a_0)
-            for a_0_new in range(a_0 + 1, nm):
-                neighbor = (a_0_new,) + node[1:]
-                self._graph.add_edge(node, neighbor)
-
-            # Level-i (1≤i≤k): 改变 a_i，允许任意商 q
-            for i in range(1, k + 1):
-                a_i = node[i]
-                for a_i_new in range(n):
-                    if a_i_new == a_i:
-                        continue
-                    for q_new in range(m):
-                        a_0_new = q_new * n + r
-                        neighbor_list = list(node)
-                        neighbor_list[0] = a_0_new
-                        neighbor_list[i] = a_i_new
-                        neighbor = tuple(neighbor_list)
-                        if node < neighbor:
-                            self._graph.add_edge(node, neighbor)
-
-
-
-# ============================================================
-# 拓扑验证（运行: python csdc/topology.py）
-# ============================================================
-
-if __name__ == "__main__":
-    print("=" * 60)
-    print("  BCube / RRect 拓扑生成验证")
-    print("=" * 60)
-
-    # --- BCube 验证 ---
-
-    for n, k in [(2, 3), (4, 4)]:
-        bc = BCube_Network(n, k)
-        expected_degree = (k + 1) * (n - 1)
-        expected_nodes = n ** (k + 1)
-        actual_degrees = [bc.degree(v) for v in bc.nodes()]
-        min_deg, max_deg = min(actual_degrees), max(actual_degrees)
-        print(f"\nBCube({n},{k}): "
-              f"节点={bc.num_nodes} (期望={expected_nodes}), "
-              f"边={bc.num_edges}, "
-              f"度数∈[{min_deg},{max_deg}] (期望={expected_degree})")
-        assert bc.num_nodes == expected_nodes, \
-            f"节点数不匹配: {bc.num_nodes} != {expected_nodes}"
-        assert min_deg == max_deg == expected_degree, \
-            f"度数验证失败: min={min_deg}, max={max_deg}, expected={expected_degree}"
-        print(f"  [PASS] BCube({n},{k}) 验证通过")
-
-    # --- RRect 验证 ---
-
-    for n, m, k in [(2, 5, 2), (2, 7, 2)]:
-        rr = RRect_Network(n, m, k)
-        expected_degree = k * m * (n - 1) + m * n - 1
-        expected_nodes = (n ** k) * n * m
-        actual_degrees = [rr.degree(v) for v in rr.nodes()]
-        min_deg, max_deg = min(actual_degrees), max(actual_degrees)
-        print(f"\nRRect({n},{m},{k}): "
-              f"节点={rr.num_nodes} (期望={expected_nodes}), "
-              f"边={rr.num_edges}, "
-              f"度数∈[{min_deg},{max_deg}] (期望={expected_degree})")
-        assert rr.num_nodes == expected_nodes, \
-            f"节点数不匹配: {rr.num_nodes} != {expected_nodes}"
-        assert min_deg == max_deg == expected_degree, \
-            f"度数验证失败: min={min_deg}, max={max_deg}, expected={expected_degree}"
-        print(f"  [PASS] RRect({n},{m},{k}) 验证通过")
-
-    print("\n" + "=" * 60)
-    print("  所有拓扑验证通过。")
-    print("=" * 60)
+    @property
+    def graph(self) -> nx.Graph:
+        """返回底层 networkx 图对象。"""
+        return self._graph
