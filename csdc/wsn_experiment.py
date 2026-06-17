@@ -1,14 +1,14 @@
 """
-WSN-DS 实验辅助函数模块。
+BCube 网络 MM* 比较模型实验辅助模块。
 
-独立模块以避免 Windows spawn multiprocessing 的 pickle 问题。
-worker 自行构建 WSN_Network 实例，避免传输大型图对象。
+基于 MM* 比较模型，使用 PMIFDMM* 算法在 BCube 网络上进行间歇性故障诊断实验。
+worker 自行构建 BCube_Network 实例，避免传输大型图对象。
 """
 
 import random
 from typing import Dict, Tuple
 
-from .wsn_topology import WSN_Network
+from .topology import BCube_Network
 from .diagnosis_model import MMStarModel
 from .algorithms import PMIFDMM_Star
 from .evaluation import MetricsCalculator
@@ -18,21 +18,21 @@ from .evaluation import MetricsCalculator
 _network_cache = None
 
 
-def _get_network():
+def _get_network(n: int, k: int):
     global _network_cache
     if _network_cache is None:
-        _network_cache = WSN_Network()
+        _network_cache = BCube_Network(n, k)
     return _network_cache
 
 
-def run_batch_wsn_mmstar(args) -> Tuple[int, int, Dict[str, float]]:
-    """单进程内执行 runs 次 Monte Carlo 仿真（MM* + WSN-DS）。
+def run_batch_bcube_mmstar(args) -> Tuple[int, int, Dict[str, float]]:
+    """单进程内执行 runs 次 Monte Carlo 仿真（MM* + BCube）。
 
     每个 worker 自行构建网络拓扑，避免 pickle 传输大型图对象。
     """
-    num_faulty, m, runs, q, base_seed = args
+    num_faulty, m, runs, n, k, q, base_seed = args
 
-    network = _get_network()
+    network = BCube_Network(n, k)
     all_nodes = network.nodes()
     rng = random.Random(base_seed)
 
